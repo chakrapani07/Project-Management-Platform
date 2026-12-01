@@ -1,0 +1,7 @@
+# backend\requirements.txt
+fastapi
+uvicorn[standard]
+SQLAlchemy
+pydantic
+pydantic-settings
+psycopg[binary]
