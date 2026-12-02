@@ -3,22 +3,24 @@ import { Outlet } from "react-router-dom";
 import Footer from "./Footer";
 import Nav from "./Nav";
 
-const SkipLink = ({ href }) => (
-    <a
-        href={href}
-        className="absolute left-3 top-3 z-[100] -translate-y-20 rounded-control bg-accent px-4 py-2 text-sm font-medium text-white shadow-float transition-transform duration-200 focus:translate-y-0 motion-reduce:transition-none"
-    >
-        Skip to content
-    </a>
-);
-
-export default function Shell() {
+function SkipLink() {
     return (
-        <div className="min-h-dvh w-full overflow-x-clip bg-bg text-ink">
-            <SkipLink href="#main" />
+        <a
+            href="#main"
+            className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        >
+            Skip to content
+        </a>
+    );
+}
+
+export default function Shell({ footer = true }) {
+    return (
+        <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-bg text-ink">
+            <SkipLink />
             <Nav />
             <Outlet />
-            <Footer />
+            {footer && <Footer />}
         </div>
     );
 }
