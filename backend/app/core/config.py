@@ -1,4 +1,6 @@
 # backend\app\core\config.py
+import logging
+import sys
 from functools import lru_cache
 from typing import Literal
 
@@ -14,6 +16,7 @@ class Settings(BaseSettings):
     app_name: str = "Project Management API"
     app_version: str = "1.0.0"
     environment: Literal["development", "testing", "production"] = "development"
+    log_level: str = "INFO"
 
     database_url: str
     db_pool_size: int = 10
@@ -38,3 +41,12 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
+
+def configure_logging(level: str = "INFO") -> None:
+    logging.basicConfig(
+        level=level.upper(),
+        format="%(asctime)s %(levelname)-8s [%(name)s] %(message)s",
+        stream=sys.stdout,
+        force=True,
+    )
