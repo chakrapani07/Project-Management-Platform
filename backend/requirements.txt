@@ -5,4 +5,7 @@ SQLAlchemy
 alembic
 pydantic
 pydantic-settings
-psycopg[binary
+email-validator
+bcrypt
+PyJWT
+psycopg[binary]

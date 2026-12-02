@@ -16,7 +16,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.config import configure_logging, get_settings
 from app.core.exceptions import AppError
+from app.core.security import dummy_hash
 from app.database.connection import engine
+from app.routers import auth
 
 logger = logging.getLogger("app")
 
@@ -24,6 +26,7 @@ REQUEST_ID_PATTERN = re.compile(r"[A-Za-z0-9._-]{1,64}")
 HTTP_ERROR_CODES = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
 
 TAGS_METADATA = [
+    {"name": "Auth", "description": "Registration, login, logout and current user."},
     {"name": "Health", "description": "Liveness / readiness."},
 ]
 
@@ -44,6 +47,7 @@ def error_response(
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    dummy_hash()
     logger.info("application started (env=%s)", get_settings().environment)
     yield
     engine.dispose()
@@ -90,7 +94,10 @@ def create_app() -> FastAPI:
     app = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
-        description="Lightweight Jira/Trello-style project management API.",
+        description=(
+            "Lightweight Jira/Trello-style project management API.\n\n"
+            "Authenticate via `POST /api/auth/login`, then click **Authorize** and paste the token."
+        ),
         openapi_tags=TAGS_METADATA,
         lifespan=lifespan,
         docs_url="/docs",
@@ -140,6 +147,8 @@ def create_app() -> FastAPI:
     async def handle_db_error(_request: Request, exc: SQLAlchemyError):
         logger.exception("database error", exc_info=exc)
         return error_response(500, "A database error occurred.", "DATABASE_ERROR")
+
+    app.include_router(auth.router)
 
     @app.get("/health", tags=["Health"], summary="Liveness + database connectivity")
     def health():

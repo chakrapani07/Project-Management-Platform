@@ -4,7 +4,7 @@ import sys
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,6 +22,11 @@ class Settings(BaseSettings):
     db_pool_size: int = 10
     db_max_overflow: int = 20
 
+    secret_key: str = Field(min_length=16)
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    access_token_expire_minutes: int = Field(default=30, gt=0)
+    bcrypt_rounds: int = Field(default=12, ge=4, le=15)
+
     cors_allowed_origins: str = "http://localhost:3000,http://localhost:5173"
 
     @field_validator("database_url")
@@ -36,6 +41,14 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.cors_allowed_origins.split(",") if o.strip()]
+
+    @model_validator(mode="after")
+    def _validate_production_secret(self) -> "Settings":
+        if self.environment == "production" and (
+            len(self.secret_key) < 32 or self.secret_key.lower().startswith(("change-me", "dev-only"))
+        ):
+            raise ValueError("SECRET_KEY must be a strong random value (>= 32 chars) in production")
+        return self
 
 
 @lru_cache
