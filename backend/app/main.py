@@ -19,7 +19,7 @@ from app.core.config import configure_logging, get_settings
 from app.core.exceptions import AppError
 from app.core.security import dummy_hash
 from app.database.connection import engine
-from app.routers import auth
+from app.routers import auth, projects
 
 logger = logging.getLogger("app")
 
@@ -28,6 +28,7 @@ HTTP_ERROR_CODES = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
 
 TAGS_METADATA = [
     {"name": "Auth", "description": "Registration, login, logout and current user."},
+    {"name": "Projects", "description": "Project CRUD and membership management."},
     {"name": "Health", "description": "Liveness / readiness."},
 ]
 
@@ -152,6 +153,7 @@ def create_app() -> FastAPI:
         return error_response(500, "A database error occurred.", "DATABASE_ERROR")
 
     app.include_router(auth.router)
+    app.include_router(projects.router)
 
     @app.get("/health", tags=["Health"], summary="Liveness + database connectivity")
     def health():
