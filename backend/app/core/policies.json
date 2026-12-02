@@ -1,0 +1,159 @@
+{
+    "version": 1,
+    "policies": {
+        "project:view": {
+            "resource": "project",
+            "description": "A user can only view projects of which they are a member.",
+            "on_deny": "forbidden",
+            "deny_message": "You do not have access to this project.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_member",
+                        "reason": "You are not a member of this project."
+                    }
+                ]
+            }
+        },
+        "project:update": {
+            "resource": "project",
+            "description": "Only the project owner may update project details.",
+            "on_deny": "forbidden",
+            "deny_message": "You are not allowed to update this project.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_owner",
+                        "reason": "Only the project owner can update the project."
+                    }
+                ]
+            }
+        },
+        "project:delete": {
+            "resource": "project",
+            "description": "Only the project owner may delete a project.",
+            "on_deny": "forbidden",
+            "deny_message": "You are not allowed to delete this project.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_owner",
+                        "reason": "Only the project owner can delete the project."
+                    }
+                ]
+            }
+        },
+        "project:manage_members": {
+            "resource": "project",
+            "description": "Only the project owner may add or remove project members.",
+            "on_deny": "forbidden",
+            "deny_message": "You are not allowed to manage members of this project.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_owner",
+                        "reason": "Only the project owner can manage members."
+                    }
+                ]
+            }
+        },
+        "task:create": {
+            "resource": "project",
+            "description": "Only project members may create tasks.",
+            "on_deny": "forbidden",
+            "deny_message": "You are not allowed to create tasks in this project.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_member",
+                        "reason": "Only project members can create tasks."
+                    }
+                ]
+            }
+        },
+        "task:view": {
+            "resource": "task",
+            "description": "Tasks are visible to members of the task's project.",
+            "on_deny": "forbidden",
+            "deny_message": "You do not have access to this task.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_member",
+                        "reason": "You are not a member of this task's project."
+                    }
+                ]
+            }
+        },
+        "task:update": {
+            "resource": "task",
+            "description": "A task may be updated by the user who created it or the user it is assigned to (who must still be a project member).",
+            "on_deny": "forbidden",
+            "deny_message": "You are not allowed to update this task.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "is_project_member",
+                        "reason": "You are not a member of this task's project."
+                    },
+                    {
+                        "any": [
+                            {
+                                "predicate": "is_task_creator"
+                            },
+                            {
+                                "predicate": "is_task_assignee"
+                            }
+                        ],
+                        "reason": "Only the task creator or the current assignee can update this task."
+                    }
+                ]
+            }
+        },
+        "task:delete": {
+            "resource": "task",
+            "description": "A task may only be deleted if its status is Todo AND the requester is the project owner.",
+            "on_deny": "forbidden",
+            "deny_message": "You are not allowed to delete this task.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "task_status_is",
+                        "args": {
+                            "status": "Todo"
+                        },
+                        "reason": "Only tasks in 'Todo' status can be deleted."
+                    },
+                    {
+                        "predicate": "is_project_owner",
+                        "reason": "Only the project owner can delete tasks."
+                    }
+                ]
+            }
+        },
+        "task:complete": {
+            "resource": "task",
+            "description": "A task may only be marked Completed if it has an assignee and all required information is filled in. Add more field names to 'fields' (e.g. due_date) to tighten the rule without code changes.",
+            "on_deny": "unprocessable",
+            "deny_message": "This task cannot be marked as Completed yet.",
+            "conditions": {
+                "all": [
+                    {
+                        "predicate": "task_has_assignee",
+                        "reason": "A task must have an assignee before it can be completed."
+                    },
+                    {
+                        "predicate": "task_required_fields_filled",
+                        "args": {
+                            "fields": [
+                                "title",
+                                "description"
+                            ]
+                        },
+                        "reason": "All required task information must be filled in before completion."
+                    }
+                ]
+            }
+        }
+    }
+}

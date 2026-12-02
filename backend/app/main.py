@@ -14,6 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DataError, IntegrityError, SQLAlchemyError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.authorization import get_policy_engine
 from app.core.config import configure_logging, get_settings
 from app.core.exceptions import AppError
 from app.core.security import dummy_hash
@@ -47,6 +48,7 @@ def error_response(
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    get_policy_engine()
     dummy_hash()
     logger.info("application started (env=%s)", get_settings().environment)
     yield
@@ -96,6 +98,7 @@ def create_app() -> FastAPI:
         version=settings.app_version,
         description=(
             "Lightweight Jira/Trello-style project management API.\n\n"
+            "Authorization is **Policy-Based (PBAC)** - rules live in `app/core/policies.json`. "
             "Authenticate via `POST /api/auth/login`, then click **Authorize** and paste the token."
         ),
         openapi_tags=TAGS_METADATA,

@@ -2,10 +2,13 @@
 import logging
 import sys
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BASE_DIR = Path(__file__).resolve().parent
 
 
 class Settings(BaseSettings):
@@ -28,6 +31,7 @@ class Settings(BaseSettings):
     bcrypt_rounds: int = Field(default=12, ge=4, le=15)
 
     cors_allowed_origins: str = "http://localhost:3000,http://localhost:5173"
+    policy_file: Path = BASE_DIR / "policies.json"
 
     @field_validator("database_url")
     @classmethod
