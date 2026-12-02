@@ -19,7 +19,7 @@ from app.core.config import configure_logging, get_settings
 from app.core.exceptions import AppError
 from app.core.security import dummy_hash
 from app.database.connection import engine
-from app.routers import auth, projects
+from app.routers import auth, dashboard, projects, tasks
 
 logger = logging.getLogger("app")
 
@@ -29,6 +29,8 @@ HTTP_ERROR_CODES = {404: "NOT_FOUND", 405: "METHOD_NOT_ALLOWED"}
 TAGS_METADATA = [
     {"name": "Auth", "description": "Registration, login, logout and current user."},
     {"name": "Projects", "description": "Project CRUD and membership management."},
+    {"name": "Tasks", "description": "Task CRUD, search, filters and pagination."},
+    {"name": "Dashboard", "description": "Aggregated statistics."},
     {"name": "Health", "description": "Liveness / readiness."},
 ]
 
@@ -154,6 +156,8 @@ def create_app() -> FastAPI:
 
     app.include_router(auth.router)
     app.include_router(projects.router)
+    app.include_router(tasks.router)
+    app.include_router(dashboard.router)
 
     @app.get("/health", tags=["Health"], summary="Liveness + database connectivity")
     def health():

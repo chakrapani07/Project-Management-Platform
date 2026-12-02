@@ -1,7 +1,7 @@
 # backend\app\services\serializers.py
 from app import schemas
 from app.core.authorization import can
-from app.models import Project, ProjectMember, User
+from app.models import Project, ProjectMember, Task, User
 
 
 def serialize_project(project: Project, user: User, task_count: int) -> schemas.ProjectOut:
@@ -28,4 +28,25 @@ def serialize_member(member: ProjectMember, project: Project) -> schemas.MemberO
         user=schemas.UserBrief.model_validate(member.user),
         joined_at=member.joined_at,
         is_owner=member.user_id == project.owner_id,
+    )
+
+
+def serialize_task(task: Task, user: User) -> schemas.TaskOut:
+    return schemas.TaskOut(
+        id=task.id,
+        project_id=task.project_id,
+        project_name=task.project.name,
+        title=task.title,
+        description=task.description,
+        status=task.status,
+        priority=task.priority,
+        due_date=task.due_date,
+        creator=schemas.UserBrief.model_validate(task.creator),
+        assignee=schemas.UserBrief.model_validate(task.assignee) if task.assignee else None,
+        created_at=task.created_at,
+        updated_at=task.updated_at,
+        permissions=schemas.TaskPermissions(
+            can_update=can(user, "task:update", task),
+            can_delete=can(user, "task:delete", task),
+        ),
     )
