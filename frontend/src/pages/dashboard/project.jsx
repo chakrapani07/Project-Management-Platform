@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useForm, useToast } from "../../hooks";
 import { tasksApi } from "../../services/api";
 import { LIMITS, PRIORITIES, STATUSES, cleanText, maxLength, noop, queryCache } from "../../utils";
-import { FormButtons, FormError, Modal, Select, TextField, Textarea } from "../common";
+import { FormButtons, FormError, Modal, Select, TextField, Textarea } from "../../components/common";
 
 const chipBase =
     "inline-flex h-8 select-none items-center rounded-full border border-line-strong bg-surface-2 px-3.5 text-meta font-medium text-muted transition duration-150 ease-premium active:scale-95 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent [input:not(:checked)+&]:hover:bg-hover [input:not(:checked)+&]:hover:text-ink";
