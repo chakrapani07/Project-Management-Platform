@@ -1,7 +1,6 @@
-// frontend\src\components\common\FormFields.jsx
+// src/components/common/FormFields.jsx
 import { PIN, btn, cx } from "../../utils";
 import { Icon } from "./Icon";
-
 const control =
     "w-full min-w-0 rounded-xl border border-line-strong bg-surface-2 px-3 text-base text-ink outline-hidden " +
     "transition duration-150 ease-premium motion-reduce:transition-none placeholder:text-muted " +
@@ -9,12 +8,9 @@ const control =
     "focus:border-accent focus:bg-surface focus:ring-4 focus:ring-accent/15 " +
     "aria-invalid:border-danger aria-invalid:focus:ring-danger/20 " +
     "disabled:cursor-not-allowed disabled:opacity-60 sm:px-3.5 sm:text-body";
-
 const HEIGHT = "h-10";
-
 const DATE_FIX =
     "[&::-webkit-calendar-picker-indicator]:cursor-pointer [&::-webkit-date-and-time-value]:text-left [&::-webkit-datetime-edit]:p-0";
-
 export const Input = ({ className, icon, ...props }) => {
     const input = <input className={cx(control, HEIGHT, icon && "pl-9 sm:pl-10", DATE_FIX, className)} {...props} />;
     if (!icon) return input;
@@ -25,11 +21,9 @@ export const Input = ({ className, icon, ...props }) => {
         </span>
     );
 };
-
 export const Textarea = ({ className, ...props }) => (
     <textarea className={cx(control, "min-h-20 resize-y py-2 leading-normal sm:min-h-24 sm:py-2.5", className)} {...props} />
 );
-
 export const Select = ({ className, wrapperClassName, children, ...props }) => (
     <span className={cx("relative inline-flex w-full min-w-0", wrapperClassName)}>
         <select className={cx(control, HEIGHT, "peer cursor-pointer appearance-none truncate pr-9 sm:pr-10", className)} {...props}>
@@ -42,7 +36,6 @@ export const Select = ({ className, wrapperClassName, children, ...props }) => (
         />
     </span>
 );
-
 export const Field = ({ id, label, error, hint, optional, counter, className, children }) => (
     <div className={cx("mb-3.5 sm:mb-4", className)}>
         <div className="mb-1 flex items-baseline justify-between gap-3 sm:mb-1.5">
@@ -72,10 +65,8 @@ export const Field = ({ id, label, error, hint, optional, counter, className, ch
         )}
     </div>
 );
-
 export const TextField = ({ id, label, error, hint, className, optional, showCount, as: Control = Input, children, ...props }) => {
     const length = String(props.value ?? "").length;
-    // The counter only appears once the user starts typing, so an empty field stays clean
     const counter =
         showCount && props.maxLength && length > 0 ? { text: `${length}/${props.maxLength}`, full: length >= props.maxLength } : null;
     return (
@@ -91,14 +82,16 @@ export const TextField = ({ id, label, error, hint, className, optional, showCou
         </Field>
     );
 };
-
-export const FormError = ({ error }) => {
+export const FormError = ({ error, className }) => {
     if (!error) return null;
     const message = typeof error === "string" ? error : error.message;
     const reasons = Array.isArray(error.reasons) ? error.reasons : [];
     return (
         <div
-            className="mb-3.5 flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2.5 text-sm text-danger sm:mb-4 sm:gap-3 sm:px-3.5 sm:py-3"
+            className={cx(
+                "flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger/10 px-3 py-2.5 text-sm text-danger sm:gap-3 sm:px-3.5 sm:py-3",
+                className ?? "mb-3.5 sm:mb-4"
+            )}
             role="alert"
         >
             <Icon name="alertCircle" size={18} className="mt-0.5 shrink-0" />
@@ -115,7 +108,6 @@ export const FormError = ({ error }) => {
         </div>
     );
 };
-
 export const FormActions = ({ children, className }) => (
     <div
         className={cx(
@@ -127,7 +119,6 @@ export const FormActions = ({ children, className }) => (
         {children}
     </div>
 );
-
 export const FormButtons = ({ busy, onCancel, label, className }) => (
     <FormActions className={className}>
         <button type="button" className={btn("secondary", "md", "h-10 rounded-full sm:px-5")} onClick={onCancel} disabled={busy}>

@@ -1,4 +1,4 @@
-// frontend\src\components\projectdetails\index.js
+// src/components/projectdetails/index.js
 export { default as EntityActions } from "./EntityActions";
 export { default as MembersPanel } from "./MembersPanel";
 export { default as SummaryBar } from "./SummaryBar";

@@ -1,4 +1,4 @@
-// frontend\src\components\common\EmptyState.jsx
+// src/components/common/EmptyState.jsx
 import { cx } from "../../utils";
 import { Icon } from "./Icon";
 export default function EmptyState({

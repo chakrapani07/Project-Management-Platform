@@ -1,4 +1,4 @@
-// frontend\src\layout\Nav.jsx
+// src/layout/Nav.jsx
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Icon } from "../components/common";
@@ -7,10 +7,10 @@ import { APP_NAME, btn, cx } from "../utils";
 export const CONTAINER = "mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-10 2xl:px-16";
 export const NAV_LINKS = [["#features", "Features"], ["#how-it-works", "How it works"]];
 export const CTA = { to: "/register", label: "Get started", secondary: { to: "/login", label: "Sign in" } };
-export const BrandLink = ({ to, size = 32, className }) => (
+export const BrandLink = ({ to, size = 32, loading = "eager", className }) => (
     <Link to={to} className={cx("flex min-w-0 shrink-0 items-center rounded-control", className)} aria-label={APP_NAME}>
         <img
-            src="/logo.webp" alt={APP_NAME} height={size} draggable="false"
+            src="/logo.webp" alt={APP_NAME} height={size} loading={loading} decoding="async" draggable="false"
             style={{ height: size }}
             className="block w-auto max-w-full select-none object-contain"
         />

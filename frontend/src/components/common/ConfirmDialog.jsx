@@ -1,4 +1,4 @@
-// frontend\src\components\common\ConfirmDialog.jsx
+// src/components/common/ConfirmDialog.jsx
 import { btn, noop, solidDangerBtn } from "../../utils";
 import { FormActions } from "./FormFields";
 import Modal from "./Modal";

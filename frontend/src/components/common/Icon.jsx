@@ -1,5 +1,4 @@
-// frontend\src\components\common\Icon.jsx
-import { useState } from "react";
+// src/components/common/Icon.jsx
 import { cx } from "../../utils";
 const ICONS = {
     dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
@@ -18,7 +17,6 @@ const ICONS = {
     calendar: <><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></>,
     alert: <><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" /><path d="M12 9v4M12 17h.01" /></>,
     alertCircle: <><circle cx="12" cy="12" r="10" /><path d="M12 8v4M12 16h.01" /></>,
-    info: <><circle cx="12" cy="12" r="10" /><path d="M12 16v-4M12 8h.01" /></>,
     checkCircle: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><path d="M22 4L12 14.01l-3-3" /></>,
     check: <path d="M20 6L9 17l-5-5" />,
     chevronLeft: <path d="M15 18l-6-6 6-6" />,
@@ -46,24 +44,3 @@ export const Icon = ({ name, size = 18, className = "", ...rest }) => (
         {ICONS[name]}
     </svg>
 );
-export function BrandMark({ size = 32, className = "" }) {
-    const [failed, setFailed] = useState(false);
-    if (failed)
-        return (
-            <span
-                className={cx("inline-grid shrink-0 place-items-center rounded-[28%] bg-accent text-white", className)}
-                style={{ width: size, height: size }}
-                aria-hidden="true"
-            >
-                <Icon name="check" size={Math.round(size * 0.55)} strokeWidth={3} />
-            </span>
-        );
-    return (
-        <img
-            src="/logo.webp" alt="" width={size} height={size} draggable="false"
-            onError={() => setFailed(true)}
-            className={cx("shrink-0 select-none object-contain", className)}
-        />
-    );
-}
-export default Icon;

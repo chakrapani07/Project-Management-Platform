@@ -1,4 +1,4 @@
-// frontend\src\components\common\index.js
+// src/components/common/index.js
 export { default as Avatar } from "./Avatar";
 export { default as Badge, PriorityBadge, StatusBadge } from "./Badge";
 export { Card, CardHeader } from "./Card";
@@ -7,7 +7,7 @@ export { default as EmptyState } from "./EmptyState";
 export { default as ErrorBoundary } from "./ErrorBoundary";
 export { default as ErrorState } from "./ErrorState";
 export { Field, FormActions, FormButtons, FormError, Input, Select, TextField, Textarea } from "./FormFields";
-export { BrandMark, Icon } from "./Icon";
+export { Icon } from "./Icon";
 export { default as PageLoader, Spinner } from "./Loader";
 export { default as Modal } from "./Modal";
 export { BackLink, PageHeader } from "./PageHeader";

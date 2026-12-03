@@ -1,4 +1,4 @@
-// frontend\src\components\projectdetails\TaskListItem.jsx
+// src/components/projectdetails/TaskListItem.jsx
 import { Link } from "react-router-dom";
 import { NOTE, cx, formatDueDate, isDone, isOverdue } from "../../utils";
 import { Icon, PriorityBadge, StatusBadge } from "../common";

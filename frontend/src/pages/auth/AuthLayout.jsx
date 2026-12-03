@@ -1,14 +1,8 @@
-// frontend\src\pages\auth\AuthLayout.jsx
+// src/pages/auth/AuthLayout.jsx
 import { useState } from "react";
 import { Icon } from "../../components/common";
-import { INPUT_CLASS } from "../../utils";
+import { INPUT_CLASS, btn } from "../../utils";
 const PASSWORD_INPUT_CLASS = INPUT_CLASS.replace("px-3.5", "pl-3.5 pr-12");
-const SpinnerIcon = () => (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true" className="animate-spin">
-        <circle cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" opacity="0.25" />
-        <path d="M22 12a10 10 0 0 0-10-10" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-);
 export function Field({ id, label, error, hint, success, type = "text", onKeyUp, onBlur, ...props }) {
     const [shown, setShown] = useState(false);
     const [capsOn, setCapsOn] = useState(false);
@@ -55,7 +49,7 @@ export function Field({ id, label, error, hint, success, type = "text", onKeyUp,
                 )}
             </div>
             {error && (
-                <p id={`${id}-error`} className="mt-1 flex items-start gap-1.5 text-sm text-[#e5484d]">
+                <p id={`${id}-error`} role="alert" className="mt-1 flex items-start gap-1.5 text-sm text-danger">
                     <span className="mt-0.5">
                         <Icon name="alertCircle" size={16} />
                     </span>
@@ -68,30 +62,17 @@ export function Field({ id, label, error, hint, success, type = "text", onKeyUp,
                 </div>
             )}
             {!error && success && (
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-[#30a46c]">
+                <p className="mt-1 flex items-center gap-1.5 text-sm text-success">
                     <Icon name="check" size={16} />
                     <span>{success}</span>
                 </p>
             )}
             {capsOn && (
-                <p id={`${id}-caps`} className="mt-1 flex items-center gap-1.5 text-sm text-[#c77d00]">
+                <p id={`${id}-caps`} className="mt-1 flex items-center gap-1.5 text-sm text-warning">
                     <Icon name="alertCircle" size={16} />
                     <span>Caps Lock is on</span>
                 </p>
             )}
-        </div>
-    );
-}
-export function FormAlert({ children }) {
-    return (
-        <div
-            role="alert"
-            className="mt-5 flex items-start gap-2.5 rounded-xl border border-[#e5484d]/30 bg-[#e5484d]/10 px-3.5 py-2.5 text-sm text-[#e5484d]"
-        >
-            <span className="mt-0.5">
-                <Icon name="alertCircle" size={16} />
-            </span>
-            <span>{children}</span>
         </div>
     );
 }
@@ -101,9 +82,9 @@ export function SubmitButton({ busy, busyLabel, children }) {
             type="submit"
             disabled={busy}
             aria-busy={busy}
-            className="btn btn-primary btn-md w-full gap-2 disabled:cursor-not-allowed disabled:opacity-70"
+            className={btn("primary", "md", "w-full gap-2 disabled:cursor-not-allowed disabled:opacity-70")}
         >
-            {busy && <SpinnerIcon />}
+            {busy && <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />}
             <span>{busy ? busyLabel : children}</span>
         </button>
     );

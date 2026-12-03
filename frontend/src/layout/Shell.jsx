@@ -1,5 +1,7 @@
-// frontend\src\layout\Shell.jsx
+// src/layout/Shell.jsx
+import { Suspense } from "react";
 import { Outlet } from "react-router-dom";
+import { PageLoader } from "../components/common";
 import Footer from "./Footer";
 import Nav from "./Nav";
 function SkipLink() {
@@ -17,7 +19,7 @@ export default function Shell({ footer = true, children }) {
         <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-bg text-ink">
             <SkipLink />
             <Nav />
-            {children ?? <Outlet />}
+            <Suspense fallback={<PageLoader />}>{children ?? <Outlet />}</Suspense>
             {footer && <Footer />}
         </div>
     );

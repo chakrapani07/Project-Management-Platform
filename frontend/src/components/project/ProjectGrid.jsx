@@ -1,4 +1,4 @@
-// frontend\src\components\project\ProjectGrid.jsx
+// src/components/project/ProjectGrid.jsx
 import ProjectCard from "./ProjectCard";
 export default function ProjectGrid({ items, loading, onEdit, onDelete }) {
     return (

@@ -1,11 +1,10 @@
-// frontend\src\components\common\Pagination.jsx
+// src/components/common/Pagination.jsx
 import { NOTE, btn, pluralize } from "../../utils";
 import { Icon } from "./Icon";
 export default function Pagination({ page, pages, total, onChange }) {
     if (!total) return null;
     return (
         <nav className="mt-5 flex flex-wrap items-center justify-between gap-3" aria-label="Pagination">
-            <span className={NOTE}>{pluralize(total, "result")}</span>
             {pages > 1 && (
                 <div className="flex items-center gap-3">
                     <button type="button" className={btn("secondary", "sm")} disabled={page <= 1} onClick={() => onChange(page - 1)}>

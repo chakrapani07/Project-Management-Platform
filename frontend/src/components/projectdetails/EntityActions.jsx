@@ -1,4 +1,4 @@
-// frontend\src\components\projectdetails\EntityActions.jsx
+// src/components/projectdetails/EntityActions.jsx
 import { btn, dangerBtn } from "../../utils";
 import { Icon } from "../common";
 export default function EntityActions({ perms, onEdit, onDelete }) {

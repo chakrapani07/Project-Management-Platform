@@ -1,4 +1,4 @@
-// frontend\src\layout\Footer.jsx
+// src/layout/Footer.jsx
 import { Link } from "react-router-dom";
 import { Icon } from "../components/common";
 import { APP_NAME, CARD_TEXT, EYEBROW, MOBILE_FULL, btn, cx } from "../utils";
@@ -14,7 +14,7 @@ export default function Footer() {
             <div className={CONTAINER}>
                 <div className="grid gap-8 rounded-2xl border border-line bg-surface p-5 sm:gap-10 sm:p-8 lg:grid-cols-12 lg:gap-12 2xl:p-10">
                     <div className="lg:col-span-6">
-                        <BrandLink to="/" size={28} />
+                        <BrandLink to="/" size={28} loading="lazy" />
                         <p className={cx(CARD_TEXT, "mt-4 max-w-sm")}>
                             Plan projects, assign tasks and track progress with your team, all in one fast, focused workspace.
                         </p>

@@ -1,6 +1,6 @@
-// frontend\src\services\api.js
+// src/services/api.js
 import axios from "axios";
-import { API_ORIGIN, API_URL, getErrorMessage, isSafeId, isValidToken, tokenStore } from "../utils";
+import { API_ORIGIN, API_URL, getErrorMessage, isSafeId, isValidToken, noop, tokenStore } from "../utils";
 export class ApiError extends Error {
     constructor(message, { status = 0, code = "UNKNOWN_ERROR", fieldErrors = {}, reasons = [] } = {}) {
         super(String(message || "Something went wrong."));
@@ -15,7 +15,7 @@ let unauthorizedHandler = null;
 export const setUnauthorizedHandler = (fn) => {
     unauthorizedHandler = fn;
 };
-const NO_REDIRECT_ON_401 = ["/auth/login", "/auth/register", "/auth/logout"];
+const NO_REDIRECT_ON_401 = ["/auth/login", "/auth/register", "/auth/logout", "/auth/me"];
 function readIssues(data) {
     const fieldErrors = {};
     const reasons = [];
@@ -91,7 +91,9 @@ http.interceptors.response.use(
         const sent = error?.config?.headers?.Authorization;
         const url = error?.config?.url ?? "";
         const guarded = !NO_REDIRECT_ON_401.some((p) => url.startsWith(p));
-        if (apiError.status === 401 && guarded && sent && sent === `Bearer ${tokenStore.get()}`) unauthorizedHandler?.(apiError);
+        if (apiError.status === 401 && guarded && sent && sent === `Bearer ${tokenStore.get()}`) {
+            Promise.resolve(unauthorizedHandler?.(apiError)).catch(noop);
+        }
         return Promise.reject(apiError);
     }
 );

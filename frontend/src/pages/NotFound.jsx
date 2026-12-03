@@ -1,4 +1,4 @@
-// frontend\src\pages\NotFound.jsx
+// src/pages/NotFound.jsx
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Icon } from "../components/common";
 import { useAuth, useDocumentTitle } from "../hooks";

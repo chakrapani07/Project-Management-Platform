@@ -1,4 +1,4 @@
-// frontend\src\components\common\ErrorBoundary.jsx
+// src/components/common/ErrorBoundary.jsx
 import { Component } from "react";
 import { btn } from "../../utils";
 import EmptyState from "./EmptyState";

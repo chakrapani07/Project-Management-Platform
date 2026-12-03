@@ -1,12 +1,13 @@
-// frontend\src\pages\auth\Register.jsx
+// src/pages/auth/Register.jsx
 import { useRef, useState } from "react";
-import { Link, Navigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { FormError } from "../../components/common";
 import { useAuth, useDocumentTitle, useForm, useToast } from "../../hooks";
-import { AFTER_AUTH_PATH, APP_NAME, getErrorMessage, isEmail } from "../../utils";
-import AuthLayout, { Field, FormAlert, SubmitButton } from "./AuthLayout";
+import { APP_NAME, LIMITS, cleanText, getErrorMessage, isEmail } from "../../utils";
+import AuthLayout, { Field, SubmitButton } from "./AuthLayout";
 const MIN_PASSWORD = 8;
-const STRENGTH_BAR = ["", "bg-[#e5484d]", "bg-[#f5a524]", "bg-accent", "bg-[#30a46c]"];
-const STRENGTH_TEXT = ["", "text-[#e5484d]", "text-[#f5a524]", "text-accent", "text-[#30a46c]"];
+const STRENGTH_BAR = ["", "bg-danger", "bg-warning", "bg-accent", "bg-success"];
+const STRENGTH_TEXT = ["", "text-danger", "text-warning", "text-accent", "text-success"];
 const STRENGTH_LABEL = ["", "Weak", "Fair", "Good", "Strong"];
 function getStrength(password) {
     if (!password) return { score: 0, label: "" };
@@ -35,7 +36,7 @@ function StrengthMeter({ password }) {
 }
 const validate = (values) => {
     const errors = {};
-    if (values.name.trim().length < 2) errors.name = "Enter your name (at least 2 characters).";
+    if (cleanText(values.name).length < 2) errors.name = "Enter your name (at least 2 characters).";
     if (!values.email.trim()) errors.email = "Enter your email address.";
     else if (!isEmail(values.email.trim())) errors.email = "Enter a valid email address.";
     if (values.password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
@@ -44,14 +45,13 @@ const validate = (values) => {
 };
 export default function Register() {
     useDocumentTitle("Create account");
-    const { register, user } = useAuth();
+    const { register } = useAuth();
     const toast = useToast();
     const formRef = useRef(null);
     const { values, onChange } = useForm({ name: "", email: "", password: "", confirm: "" });
     const [submitted, setSubmitted] = useState(false);
     const [formError, setFormError] = useState("");
     const [busy, setBusy] = useState(false);
-    if (user) return <Navigate to={AFTER_AUTH_PATH} replace />;
     const errors = validate(values);
     const visible = (name) => (submitted ? errors[name] : undefined);
     const handleChange = (e) => {
@@ -71,7 +71,7 @@ export default function Register() {
         setBusy(true);
         try {
             await register({
-                name: values.name.trim(),
+                name: cleanText(values.name),
                 email: values.email.trim(),
                 password: values.password,
             });
@@ -94,12 +94,13 @@ export default function Register() {
                 </>
             }
         >
-            {formError && <FormAlert>{formError}</FormAlert>}
+            <FormError error={formError} className="mt-5" />
             <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
                 <Field
                     id="name"
                     label="Full name"
                     autoComplete="name"
+                    maxLength={LIMITS.name}
                     placeholder="Your name"
                     value={values.name}
                     onChange={handleChange}
@@ -113,6 +114,7 @@ export default function Register() {
                     autoComplete="email"
                     autoCapitalize="none"
                     spellCheck={false}
+                    maxLength={LIMITS.email}
                     placeholder="you@example.com"
                     value={values.email}
                     onChange={handleChange}
@@ -123,6 +125,7 @@ export default function Register() {
                     label="Password"
                     type="password"
                     autoComplete="new-password"
+                    maxLength={LIMITS.password}
                     placeholder="Create a password"
                     hint={values.password ? <StrengthMeter password={values.password} /> : `At least ${MIN_PASSWORD} characters.`}
                     value={values.password}
@@ -134,6 +137,7 @@ export default function Register() {
                     label="Confirm password"
                     type="password"
                     autoComplete="new-password"
+                    maxLength={LIMITS.password}
                     placeholder="Repeat your password"
                     value={values.confirm}
                     onChange={handleChange}

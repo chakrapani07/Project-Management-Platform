@@ -1,4 +1,4 @@
-// frontend\src\components\projectdetails\TaskSkeleton.jsx
+// src/components/projectdetails/TaskSkeleton.jsx
 import { Skeleton } from "../common";
 const ROWS = 5;
 export default function TaskSkeleton() {

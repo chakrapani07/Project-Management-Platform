@@ -1,12 +1,12 @@
-// frontend\src\context\AuthContext.jsx
+// src/context/AuthContext.jsx
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { authApi, setUnauthorizedHandler } from "../services/api";
-import { IDLE_TIMEOUT_MS, TOKEN_KEY, activity, noop, queryCache, tokenStore } from "../utils";
+import { IDLE_TIMEOUT_MS, activity, noop, queryCache, tokenStore } from "../utils";
 import { ToastContext } from "./ToastContext";
 export const AuthContext = createContext(null);
 const ANONYMOUS = { user: null, error: null, status: "anonymous" };
 const CHECK_INTERVAL_MS = 30_000;
-const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "scroll"];
+const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "touchstart", "scroll"];
 const MESSAGES = {
     expired: "Your session has expired. Please sign in again.",
     idle: "You were signed out after a period of inactivity.",
@@ -14,6 +14,7 @@ const MESSAGES = {
 export function AuthProvider({ children }) {
     const toast = useContext(ToastContext);
     const seq = useRef(0);
+    const verifying = useRef(false);
     const [session, setSession] = useState(() => (tokenStore.get() ? { ...ANONYMOUS, status: "loading" } : ANONYMOUS));
     const isAuthenticated = session.status === "authenticated";
     const clearSession = useCallback(() => {
@@ -65,7 +66,7 @@ export function AuthProvider({ children }) {
             if (!enforceLimits()) loadSession();
         };
         const onStorage = (e) => {
-            if (e.key !== null && e.key !== TOKEN_KEY) return;
+            if (e.key !== null && e.key !== tokenStore.key) return;
             queryCache.clear();
             if (tokenStore.get()) loadSession();
             else clearSession();
@@ -73,10 +74,20 @@ export function AuthProvider({ children }) {
         const onPageShow = (e) => {
             if (e.persisted) resume();
         };
-        setUnauthorizedHandler(() => {
-            if (!tokenStore.get()) return;
-            clearSession();
-            toast?.info(MESSAGES.expired);
+        setUnauthorizedHandler(async () => {
+            const token = tokenStore.get();
+            if (!token || verifying.current) return;
+            verifying.current = true;
+            try {
+                await authApi.me();
+            } catch (error) {
+                if (error?.status === 401 && tokenStore.get() === token) {
+                    clearSession();
+                    toast?.info(MESSAGES.expired);
+                }
+            } finally {
+                verifying.current = false;
+            }
         });
         window.addEventListener("storage", onStorage);
         window.addEventListener("pageshow", onPageShow);

@@ -1,12 +1,10 @@
-// frontend\src\components\projectdetails\MembersPanel.jsx
+// src/components/projectdetails/MembersPanel.jsx
 import { useState } from "react";
 import { useAction, useToast } from "../../hooks";
 import { projectsApi } from "../../services/api";
 import { NOTE, btn, cleanText, cx, dangerBtn, formatDateTime, pluralize, refreshProjects, validateEmail } from "../../utils";
 import { Avatar, Badge, Card, CardHeader, ConfirmDialog, EmptyState, Field, Input } from "../common";
-
 const DIVIDER = "mb-4 border-b border-line pb-4";
-
 export default function MembersPanel({ project, members }) {
     const toast = useToast();
     const canManage = project.permissions?.can_manage_members;
@@ -15,10 +13,7 @@ export default function MembersPanel({ project, members }) {
     const [adding, setAdding] = useState(false);
     const [removing, setRemoving] = useState(null);
     const [busy, run] = useAction();
-
-    // Owner first; sort is stable so everyone else keeps their order.
     const sorted = [...members].sort((a, b) => Number(Boolean(b.is_owner)) - Number(Boolean(a.is_owner)));
-
     const add = async (e) => {
         e.preventDefault();
         if (adding) return;
@@ -39,7 +34,6 @@ export default function MembersPanel({ project, members }) {
             setAdding(false);
         }
     };
-
     const confirmRemove = async () => {
         const [ok, result] = await run(() => projectsApi.removeMember(project.id, removing.user.id));
         if (ok) {
@@ -49,11 +43,9 @@ export default function MembersPanel({ project, members }) {
         }
         setRemoving(null);
     };
-
     return (
         <Card>
             <CardHeader title={`Members (${members.length})`} />
-
             {canManage ? (
                 <form className={DIVIDER} onSubmit={add} noValidate>
                     <Field id="member-email" label="Add member by email" error={emailError}>
@@ -86,7 +78,6 @@ export default function MembersPanel({ project, members }) {
             ) : (
                 <p className={cx(NOTE, DIVIDER)}>You don't have permission to manage members.</p>
             )}
-
             {sorted.length === 0 ? (
                 <EmptyState bare title="No members yet" icon="users" />
             ) : (
@@ -118,7 +109,6 @@ export default function MembersPanel({ project, members }) {
                     ))}
                 </ul>
             )}
-
             {removing && (
                 <ConfirmDialog
                     title="Remove member?"

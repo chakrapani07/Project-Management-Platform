@@ -1,4 +1,4 @@
-// frontend\src\hooks.js
+// src/hooks.js
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "./context/AuthContext";
 import { ToastContext } from "./context/ToastContext";
@@ -154,7 +154,7 @@ export function useForm(initialValues) {
         setErrors((prev) => (prev[name] ? { ...prev, [name]: "" } : prev));
     }, []);
     const set = useCallback((name) => (e) => onChange({ target: { name, value: e.target.value } }), [onChange]);
-    return { values, form: values, errors, setErrors, onChange, set };
+    return { values, errors, setErrors, onChange, set };
 }
 export function usePage(resetKey) {
     const [state, setState] = useState({ page: 1, key: resetKey });

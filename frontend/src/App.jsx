@@ -1,4 +1,4 @@
-// frontend\src\App.jsx
+// src/App.jsx
 import { lazy } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ErrorState, PageLoader } from "./components/common";
@@ -7,12 +7,36 @@ import DashboardShell from "./layout/dashboard/shell";
 import Shell from "./layout/Shell";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
-import Login from "./pages/auth/Login";
-import Register from "./pages/auth/Register";
-import { safeRedirect } from "./utils";
-const Dashboard = lazy(() => import("./pages/dashboard/dashboard"));
-const Projects = lazy(() => import("./pages/dashboard/project"));
-const ProjectDetails = lazy(() => import("./pages/dashboard/projectdetails"));
+import { noop, safeRedirect } from "./utils";
+const RELOAD_FLAG = "pm:chunk-reload";
+const session = (fn) => {
+    try {
+        return fn();
+    } catch {
+        return null;
+    }
+};
+const lazyRoute = (load) =>
+    lazy(() =>
+        load().then(
+            (module) => {
+                session(() => sessionStorage.removeItem(RELOAD_FLAG));
+                return module;
+            },
+            (error) => {
+                const alreadyRetried = session(() => sessionStorage.getItem(RELOAD_FLAG)) === "1";
+                const flagged = session(() => (sessionStorage.setItem(RELOAD_FLAG, "1"), true)) === true;
+                if (alreadyRetried || !flagged) throw error;
+                window.location.reload();
+                return new Promise(noop);
+            }
+        )
+    );
+const Login = lazyRoute(() => import("./pages/auth/Login"));
+const Register = lazyRoute(() => import("./pages/auth/Register"));
+const Dashboard = lazyRoute(() => import("./pages/dashboard/dashboard"));
+const Projects = lazyRoute(() => import("./pages/dashboard/project"));
+const ProjectDetails = lazyRoute(() => import("./pages/dashboard/projectdetails"));
 const SessionLoader = () => <PageLoader label="Checking your session…" fullscreen />;
 function ProtectedRoute({ children }) {
     const { status, sessionError, retrySession } = useAuth();

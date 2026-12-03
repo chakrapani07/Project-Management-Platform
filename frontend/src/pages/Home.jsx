@@ -1,4 +1,4 @@
-// frontend\src\pages\Home.jsx
+// src/pages/Home.jsx
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Avatar, Badge, Icon, PriorityBadge, StatusBadge } from "../components/common";

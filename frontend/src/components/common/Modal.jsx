@@ -1,4 +1,4 @@
-// frontend\src\components\common\Modal.jsx
+// src/components/common/Modal.jsx
 import { useEffect, useId, useRef } from "react";
 import { createPortal } from "react-dom";
 import { cx, iconBtn } from "../../utils";

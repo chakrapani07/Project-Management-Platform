@@ -1,4 +1,4 @@
-// frontend\src\components\common\ErrorState.jsx
+// src/components/common/ErrorState.jsx
 import { Link } from "react-router-dom";
 import { btn } from "../../utils";
 import EmptyState from "./EmptyState";

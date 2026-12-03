@@ -1,4 +1,4 @@
-// frontend\src\components\common\SearchBox.jsx
+// src/components/common/SearchBox.jsx
 import { useEffect, useRef } from "react";
 import { PIN, cx } from "../../utils";
 import { Icon } from "./Icon";

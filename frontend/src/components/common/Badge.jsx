@@ -1,4 +1,4 @@
-// frontend\src\components\common\Badge.jsx
+// src/components/common/Badge.jsx
 import { PRIORITY_TONE, STATUS_TONE, TONES, cx } from "../../utils";
 export default function Badge({ tone = "gray", className, children }) {
     return (

@@ -1,9 +1,10 @@
-// frontend\src\pages\auth\Login.jsx
+// src/pages/auth/Login.jsx
 import { useRef, useState } from "react";
-import { Link, Navigate, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { FormError } from "../../components/common";
 import { useAuth, useDocumentTitle, useForm, useToast } from "../../hooks";
-import { AFTER_AUTH_PATH, APP_NAME, getErrorMessage, isEmail } from "../../utils";
-import AuthLayout, { Field, FormAlert, SubmitButton } from "./AuthLayout";
+import { APP_NAME, LIMITS, getErrorMessage, isEmail } from "../../utils";
+import AuthLayout, { Field, SubmitButton } from "./AuthLayout";
 const validate = (values) => {
     const errors = {};
     if (!values.email.trim()) errors.email = "Enter your email address.";
@@ -13,15 +14,13 @@ const validate = (values) => {
 };
 export default function Login() {
     useDocumentTitle("Sign in");
-    const { login, user } = useAuth();
+    const { login } = useAuth();
     const toast = useToast();
-    const location = useLocation();
     const formRef = useRef(null);
     const { values, onChange } = useForm({ email: "", password: "" });
     const [submitted, setSubmitted] = useState(false);
     const [formError, setFormError] = useState("");
     const [busy, setBusy] = useState(false);
-    if (user) return <Navigate to={location.state?.from || AFTER_AUTH_PATH} replace />;
     const errors = validate(values);
     const visible = (name) => (submitted ? errors[name] : undefined);
     const handleChange = (e) => {
@@ -55,12 +54,12 @@ export default function Login() {
                 <>
                     Don&apos;t have an account?{" "}
                     <Link to="/register" className="font-medium text-accent hover:underline">
-                        Create one
+                        Sign up
                     </Link>
                 </>
             }
         >
-            {formError && <FormAlert>{formError}</FormAlert>}
+            <FormError error={formError} className="mt-5" />
             <form ref={formRef} onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
                 <Field
                     id="email"
@@ -70,6 +69,7 @@ export default function Login() {
                     autoComplete="email"
                     autoCapitalize="none"
                     spellCheck={false}
+                    maxLength={LIMITS.email}
                     placeholder="you@example.com"
                     value={values.email}
                     onChange={handleChange}
@@ -80,6 +80,7 @@ export default function Login() {
                     label="Password"
                     type="password"
                     autoComplete="current-password"
+                    maxLength={LIMITS.password}
                     placeholder="Your password"
                     value={values.password}
                     onChange={handleChange}

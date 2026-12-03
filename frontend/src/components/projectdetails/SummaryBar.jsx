@@ -1,14 +1,12 @@
-// frontend\src\components\projectdetails\SummaryBar.jsx
+// src/components/projectdetails/SummaryBar.jsx
 import { NOTE, cx, pluralize } from "../../utils";
 import { Icon } from "../common";
-
 const SUMMARY_NUMBERS = [
     { key: "todo", label: "To do", icon: "circle" },
     { key: "in_progress", label: "In progress", icon: "clock" },
     { key: "completed", label: "Completed", icon: "checkCircle" },
     { key: "total", label: "Total", icon: "layers" },
 ];
-
 export default function SummaryBar({ summary }) {
     if (!summary) return null;
     const total = Number(summary.total) || 0;
@@ -21,7 +19,6 @@ export default function SummaryBar({ summary }) {
         { key: "in_progress", value: Number(summary.in_progress) || 0, tone: "bg-accent" },
         { key: "todo", value: Number(summary.todo) || 0, tone: "bg-muted" },
     ].filter((s) => s.value > 0);
-
     return (
         <section
             aria-label="Task summary"
@@ -36,7 +33,6 @@ export default function SummaryBar({ summary }) {
                         >
                             <Icon name={icon} size={24} />
                         </span>
-                        {/* dt is first in the DOM for screen readers; flex-col-reverse shows the number on top */}
                         <div className="flex min-w-0 flex-col-reverse gap-1">
                             <dt className={cx(NOTE, "font-medium max-sm:line-clamp-2 max-sm:leading-tight sm:truncate")}>{label}</dt>
                             <dd className="text-2xl font-bold leading-none tracking-tight text-ink tabular-nums sm:text-3xl">
@@ -46,7 +42,6 @@ export default function SummaryBar({ summary }) {
                     </div>
                 ))}
             </dl>
-
             <div className="min-w-0 max-lg:border-t max-lg:border-line max-lg:pt-4 sm:max-lg:pt-5 lg:border-l lg:border-line lg:pl-10">
                 <div className="mb-2.5 flex items-end justify-between gap-3">
                     <span className={cx(NOTE, "font-medium")}>Progress</span>

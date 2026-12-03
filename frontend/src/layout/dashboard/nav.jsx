@@ -1,4 +1,4 @@
-// frontend\src\layout\dashboard\nav.jsx
+// src/layout/dashboard/nav.jsx
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Avatar, Icon } from "../../components/common";

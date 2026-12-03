@@ -1,4 +1,4 @@
-// frontend\src\components\project\ProjectGridSkeleton.jsx
+// src/components/project/ProjectGridSkeleton.jsx
 import { Skeleton } from "../common";
 const COUNT = 6;
 export default function ProjectGridSkeleton() {

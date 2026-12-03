@@ -1,4 +1,4 @@
-// frontend\src\layout\dashboard\shell.jsx
+// src/layout/dashboard/shell.jsx
 import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { ErrorBoundary, PageLoader } from "../../components/common";

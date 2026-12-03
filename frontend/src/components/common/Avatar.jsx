@@ -1,4 +1,4 @@
-// frontend\src\components\common\Avatar.jsx
+// src/components/common/Avatar.jsx
 import { cx } from "../../utils";
 export default function Avatar({ name = "", size = 36, square = false }) {
     const label = String(name || "").trim();

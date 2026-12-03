@@ -1,6 +1,8 @@
-// frontend\src\utils.js
+// src/utils.js
 export const APP_NAME = "Project Manager";
-export const API_URL = String(import.meta.env.VITE_API_URL ?? "http://localhost:8000/api").replace(/\/+$/, "");
+export const API_URL = String(
+    import.meta.env.VITE_API_URL || (import.meta.env.DEV ? "http://localhost:8000/api" : "/api")
+).replace(/\/+$/, "");
 export const API_ORIGIN = (() => {
     try {
         return new URL(API_URL, window.location.origin).origin;
@@ -9,15 +11,16 @@ export const API_ORIGIN = (() => {
     }
 })();
 export const AFTER_AUTH_PATH = "/dashboard";
-export const TOKEN_KEY = "pm_token";
-export const ACTIVITY_KEY = "pm_last_active";
 export const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-export const ACTIVITY_THROTTLE_MS = 10 * 1000;
-export const CACHE_MAX_AGE_MS = 5 * 60 * 1000;
-export const CACHE_FRESH_MS = 15 * 1000;
-export const CACHE_MAX_ENTRIES = 60;
 export const PAGE_SIZE = 10;
 export const PROJECT_PAGE_SIZE = 12;
+const ACTIVITY_THROTTLE_MS = 10 * 1000;
+const TOKEN_EXPIRY_LEEWAY_MS = 60 * 1000;
+const CACHE_MAX_AGE_MS = 5 * 60 * 1000;
+const CACHE_FRESH_MS = 15 * 1000;
+const CACHE_MAX_ENTRIES = 60;
+const STORAGE_NAMESPACE = "pm";
+const STORAGE_VERSION = 1;
 export const STATUSES = ["To Do", "In Progress", "Done"];
 export const PRIORITIES = ["Low", "Medium", "High"];
 export const SORT_OPTIONS = [
@@ -34,6 +37,9 @@ export const LIMITS = {
     taskTitle: 200,
     taskDescription: 5000,
     search: 100,
+    name: 100,
+    email: 254,
+    password: 128,
 };
 export const NAV_ITEMS = [
     { to: "/dashboard", label: "Dashboard", icon: "dashboard", end: true },
@@ -99,7 +105,7 @@ export const validateNameLength = (value, { min, max }) =>
 export const validateEmail = (value) => {
     const email = String(value ?? "").trim();
     if (!email) return "Email is required.";
-    if (email.length > 254) return "Email is too long.";
+    if (email.length > LIMITS.email) return "Email is too long.";
     return isEmail(email) ? "" : "Enter a valid email address.";
 };
 export function formatDateTime(value) {
@@ -128,11 +134,39 @@ const safe = (fn) => {
         return null;
     }
 };
-export const createStore = (key) => ({
-    get: () => safe(() => window.localStorage.getItem(key)),
-    set: (value) => safe(() => (window.localStorage.setItem(key, value), true)) === true,
-    clear: () => safe(() => window.localStorage.removeItem(key)),
-});
+export const createStore = (legacyKey) => {
+    const key = `${STORAGE_NAMESPACE}:v${STORAGE_VERSION}:${legacyKey.replace(/^pm_/, "")}`;
+    const write = (value) =>
+        safe(
+            () => (
+                window.localStorage.setItem(key, JSON.stringify({ v: STORAGE_VERSION, d: String(value) })), true
+            )
+        ) === true;
+    const read = () => {
+        const raw = safe(() => window.localStorage.getItem(key));
+        if (raw !== null) {
+            const parsed = safe(() => JSON.parse(raw));
+            if (parsed && parsed.v === STORAGE_VERSION && typeof parsed.d === "string") return parsed.d;
+            safe(() => window.localStorage.removeItem(key));
+        }
+        const legacy = safe(() => window.localStorage.getItem(legacyKey));
+        if (legacy === null) return null;
+        write(legacy);
+        safe(() => window.localStorage.removeItem(legacyKey));
+        return legacy;
+    };
+    return {
+        key,
+        get: read,
+        set: write,
+        clear: () => {
+            safe(() => {
+                window.localStorage.removeItem(key);
+                window.localStorage.removeItem(legacyKey);
+            });
+        },
+    };
+};
 const THEMES = ["dark", "light"];
 const themePref = createStore("pm_theme");
 export const themeStore = {
@@ -145,7 +179,7 @@ export const themeStore = {
     },
 };
 export const isValidToken = (token) => typeof token === "string" && /^[\x21-\x7E]{16,4096}$/.test(token);
-export function tokenExpiry(token) {
+function tokenExpiry(token) {
     const part = String(token ?? "").split(".")[1];
     if (!part) return null;
     try {
@@ -157,13 +191,14 @@ export function tokenExpiry(token) {
         return null;
     }
 }
-const tokenPref = createStore(TOKEN_KEY);
+const tokenPref = createStore("pm_token");
 export const tokenStore = {
+    key: tokenPref.key,
     get() {
         const token = tokenPref.get();
         if (!token) return null;
         const exp = tokenExpiry(token);
-        if (!isValidToken(token) || (exp && exp <= Date.now())) {
+        if (!isValidToken(token) || (exp && exp + TOKEN_EXPIRY_LEEWAY_MS <= Date.now())) {
             tokenPref.clear();
             return null;
         }
@@ -172,7 +207,7 @@ export const tokenStore = {
     set: (token) => isValidToken(token) && tokenPref.set(token),
     clear: () => tokenPref.clear(),
 };
-const activityPref = createStore(ACTIVITY_KEY);
+const activityPref = createStore("pm_last_active");
 let lastTouch = 0;
 export const activity = {
     touch(force = false) {
@@ -212,6 +247,8 @@ export const queryCache = {
             entries.delete(key);
             return undefined;
         }
+        entries.delete(key);
+        entries.set(key, entry);
         return copy(entry.data);
     },
     fresh: (key) => alive(entries.get(key), CACHE_FRESH_MS),
@@ -258,7 +295,7 @@ export function getErrorMessage(error, fallback = "Something went wrong. Please 
         return error.request ? "Cannot reach the server. Check your connection and try again." : error.message || fallback;
     }
     const data = error.response.data;
-    if (typeof data === "string") return data.length < 200 ? data : fallback;
+    if (typeof data === "string") return data.length < 200 && !/[<>]/.test(data) ? data : fallback;
     const direct = pickMessage(data?.detail ?? data?.message ?? data?.error ?? data?.non_field_errors);
     if (direct) return direct;
     const firstField = data && typeof data === "object" ? pickMessage(Object.values(data)[0]) : "";

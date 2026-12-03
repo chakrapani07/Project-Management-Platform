@@ -1,4 +1,4 @@
-// frontend\src\components\project\ProjectFormModal.jsx
+// src/components/project/ProjectFormModal.jsx
 import { useState } from "react";
 import { useForm, useToast } from "../../hooks";
 import { projectsApi } from "../../services/api";

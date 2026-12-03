@@ -1,27 +1,21 @@
-// frontend\src\components\common\PageHeader.jsx
+// src/components/common/PageHeader.jsx
 import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { useDocumentTitle } from "../../hooks";
 import { cx } from "../../utils";
 import { Icon } from "./Icon";
-
 const LONG_DESCRIPTION = 160;
-
 export function PageHeader({ title, description, leading, extra, actions, className }) {
     useDocumentTitle(typeof title === "string" ? title : "");
     const descId = useId();
-    // Remember which description was expanded, so navigating to another project starts collapsed
     const [expandedFor, setExpandedFor] = useState(null);
     const collapsible = typeof description === "string" && description.length > LONG_DESCRIPTION;
     const open = collapsible && expandedFor === description;
-    // With a leading element: full width on mobile, beside it from sm up
     const body = leading ? "col-span-2 sm:col-span-1" : "";
-
     return (
         <header className={cx("mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-start sm:justify-between sm:gap-6", className)}>
             <div className={cx("grid min-w-0 gap-x-3 sm:gap-x-4", leading ? "grid-cols-[auto_minmax(0,1fr)]" : "grid-cols-1")}>
                 {leading && <div className="shrink-0 self-start sm:row-span-3">{leading}</div>}
-
                 <h1
                     className={cx(
                         "min-w-0 text-balance break-words text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl",
@@ -30,7 +24,6 @@ export function PageHeader({ title, description, leading, extra, actions, classN
                 >
                     {title}
                 </h1>
-
                 {description && (
                     <div className={cx("mt-3 min-w-0 sm:mt-1.5", body)}>
                         <p
@@ -55,17 +48,14 @@ export function PageHeader({ title, description, leading, extra, actions, classN
                         )}
                     </div>
                 )}
-
                 {extra && <div className={cx("mt-3 min-w-0", body)}>{extra}</div>}
             </div>
-
             {actions && (
                 <div className="flex flex-wrap items-center gap-2 max-sm:[&>*]:flex-1 sm:shrink-0 sm:justify-end sm:pt-1">{actions}</div>
             )}
         </header>
     );
 }
-
 export const BackLink = ({ to, children }) => (
     <Link
         to={to}

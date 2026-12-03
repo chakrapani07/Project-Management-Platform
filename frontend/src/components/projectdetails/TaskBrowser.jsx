@@ -1,4 +1,4 @@
-// frontend\src\components\projectdetails\TaskBrowser.jsx
+// src/components/projectdetails/TaskBrowser.jsx
 import { useState } from "react";
 import { useClampPage, useDebounce, useFetch, usePage } from "../../hooks";
 import { tasksApi } from "../../services/api";

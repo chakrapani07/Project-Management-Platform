@@ -1,4 +1,4 @@
-// frontend\src\components\common\Loader.jsx
+// src/components/common/Loader.jsx
 import { cx } from "../../utils";
 export function Spinner({ className }) {
     return (

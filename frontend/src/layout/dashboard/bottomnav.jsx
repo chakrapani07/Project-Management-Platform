@@ -1,4 +1,4 @@
-// frontend\src\layout\dashboard\bottomnav.jsx
+// src/layout/dashboard/bottomnav.jsx
 import { NavLink } from "react-router-dom";
 import { Icon } from "../../components/common";
 import { NAV_ITEMS, cx } from "../../utils";

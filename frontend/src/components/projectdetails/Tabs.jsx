@@ -1,4 +1,4 @@
-// frontend\src\components\projectdetails\Tabs.jsx
+// src/components/projectdetails/Tabs.jsx
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export default function Tabs({ value, onChange, items }) {
@@ -59,7 +59,7 @@ export default function Tabs({ value, onChange, items }) {
             role="tablist"
             aria-label="Project sections"
             onKeyDown={onKeyDown}
-            className="relative mb-4 flex w-full max-w-full gap-1 overflow-x-auto rounded-full border border-line bg-hover p-1 [scrollbar-width:none] sm:inline-flex sm:w-auto [&::-webkit-scrollbar]:hidden"
+            className="relative mx-auto mb-4 flex w-fit max-w-full gap-0.5 overflow-x-auto rounded-full border border-line bg-hover p-1 [scrollbar-width:none] sm:mx-0 sm:inline-flex sm:gap-1 [&::-webkit-scrollbar]:hidden"
         >
             {pill && (
                 <span
@@ -86,7 +86,7 @@ export default function Tabs({ value, onChange, items }) {
                         aria-controls={active ? `panel-${item.id}` : undefined}
                         tabIndex={active ? 0 : -1}
                         onClick={() => onChange(item.id)}
-                        className="group relative z-10 inline-flex min-h-10 flex-1 select-none items-center justify-center gap-2 whitespace-nowrap rounded-full px-5 py-1.5 text-sm font-semibold text-muted transition duration-200 ease-premium hover:text-ink focus-visible:outline-offset-1 active:scale-95 aria-selected:text-white aria-selected:hover:text-white sm:flex-none"
+                        className="group relative z-10 inline-flex min-h-8 flex-none select-none items-center justify-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-sm font-semibold text-muted transition duration-200 ease-premium hover:text-ink focus-visible:outline-offset-1 active:scale-95 aria-selected:text-white aria-selected:hover:text-white sm:min-h-10 sm:gap-2 sm:px-5 sm:py-1.5"
                     >
                         {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
                         {item.label}

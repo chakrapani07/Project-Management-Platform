@@ -1,4 +1,4 @@
-// frontend\src\components\project\ProjectCard.jsx
+// src/components/project/ProjectCard.jsx
 import { Link } from "react-router-dom";
 import { NOTE, cx, iconBtn, pluralize } from "../../utils";
 import { Avatar, Card, Icon } from "../common";
