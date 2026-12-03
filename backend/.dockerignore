@@ -1,0 +1,8 @@
+# backend\.dockerignore
+.env
+.venv/
+__pycache__/
+*.pyc
+*.db
+.pytest_cache/
+tests/
