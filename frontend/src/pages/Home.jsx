@@ -1,24 +1,20 @@
 // frontend\src\pages\Home.jsx
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { Avatar, Badge, PriorityBadge, StatusBadge } from "../components/Card";
-import { btn } from "../components/form";
+import { Link, useLocation } from "react-router-dom";
+import Avatar from "../components/Avatar";
+import Badge, { PriorityBadge, StatusBadge } from "../components/Badge";
 import { Icon } from "../components/Icon";
 import { useDocumentTitle } from "../hooks";
 import { CONTAINER, CTA } from "../layout/Nav";
-import { PRIORITIES, STATUSES, TONES, cx } from "../utils";
-
-const SECTION = "scroll-mt-16 py-10 sm:py-14 2xl:py-16";
-const EYEBROW = "text-xs font-semibold uppercase tracking-widest";
+import { CARD_TEXT, EYEBROW, MOBILE_FULL, PRIORITIES, STATUSES, TONES, btn, cx } from "../utils";
+const SECTION = "py-10 sm:py-14 2xl:py-16";
 const H2 = "text-balance text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl 2xl:text-5xl";
 const LEAD = "text-sm leading-relaxed text-muted sm:text-base 2xl:text-lg";
 const CARD_TITLE = "heading text-base font-semibold leading-snug";
-const CARD_TEXT = "text-sm leading-relaxed text-muted";
-const MOBILE_FULL = "w-full justify-center sm:w-auto";
 const STEPS = [
     { icon: "folder", tone: "blue", title: "Create a project", text: "Give it a name and a short description. You become the owner." },
     { icon: "users", tone: "green", title: "Invite your team", text: "Add teammates by email so work can be assigned to the right people." },
-    { icon: "tasks", tone: "amber", title: "Track it to done", text: "Move tasks from Todo to Completed and watch progress update live." },
+    { icon: "tasks", tone: "amber", title: "Track it to done", text: "Move tasks from To Do to Done and watch progress update live." },
 ];
 const ASSURANCES = ["No setup wizard", "Invite teammates by email", "Works on any device"];
 const ROLES = [
@@ -29,7 +25,6 @@ const ROLES = [
 const PROJECTS = ["Mobile app", "Marketing", "Customer portal"];
 const STATUS_COUNTS = [2, 2, 12];
 const STATUS_BARS = ["bg-line-strong", "bg-accent", "bg-success"];
-
 function Reveal({ as: Tag = "div", delay = 0, className, ...props }) {
     const ref = useRef(null);
     const [shown, setShown] = useState(false);
@@ -274,7 +269,11 @@ const FinalCta = ({ cta }) => (
     </section>
 );
 export default function Home() {
+    const { hash } = useLocation();
     useDocumentTitle("Plan projects, assign tasks, track progress");
+    useEffect(() => {
+        if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+    }, [hash]);
     return (
         <main id="main" tabIndex={-1} className="w-full focus:outline-none">
             <Hero cta={CTA} />

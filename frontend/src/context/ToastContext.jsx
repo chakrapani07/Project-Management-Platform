@@ -1,28 +1,22 @@
 // frontend\src\context\ToastContext.jsx
 import { createContext, useCallback, useEffect, useMemo, useRef, useState } from "react";
-
 export const ToastContext = createContext(null);
-
 const DEFAULT_DURATION = 4000;
 const ERROR_DURATION = 6000;
-
 const TONE_BAR = {
-    success: "border-l-[#30a46c]",
-    error: "border-l-[#e5484d]",
+    success: "border-l-success",
+    error: "border-l-danger",
     info: "border-l-accent",
 };
-
 export function ToastProvider({ children }) {
     const [toasts, setToasts] = useState([]);
     const timers = useRef(new Map());
     const nextId = useRef(0);
-
     const dismiss = useCallback((id) => {
         clearTimeout(timers.current.get(id));
         timers.current.delete(id);
         setToasts((list) => list.filter((t) => t.id !== id));
     }, []);
-
     const notify = useCallback(
         (message, tone = "info", duration = DEFAULT_DURATION) => {
             const id = ++nextId.current;
@@ -32,7 +26,6 @@ export function ToastProvider({ children }) {
         },
         [dismiss]
     );
-
     useEffect(() => {
         const map = timers.current;
         return () => {
@@ -40,7 +33,6 @@ export function ToastProvider({ children }) {
             map.clear();
         };
     }, []);
-
     const value = useMemo(
         () => ({
             notify,
@@ -51,7 +43,6 @@ export function ToastProvider({ children }) {
         }),
         [notify, dismiss]
     );
-
     return (
         <ToastContext.Provider value={value}>
             {children}

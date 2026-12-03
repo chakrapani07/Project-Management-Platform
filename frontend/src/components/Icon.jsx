@@ -60,9 +60,10 @@ export function BrandMark({ size = 32, className = "" }) {
         );
     return (
         <img
-            src="/logo.png" alt="" width={size} height={size} draggable="false"
+            src="/logo.webp" alt="" width={size} height={size} draggable="false"
             onError={() => setFailed(true)}
             className={cx("shrink-0 select-none object-contain", className)}
         />
     );
 }
+export default Icon;

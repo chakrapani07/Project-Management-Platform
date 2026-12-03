@@ -1,22 +1,13 @@
 // frontend\src\layout\Footer.jsx
 import { Link } from "react-router-dom";
-import { btn } from "../components/form";
 import { Icon } from "../components/Icon";
-import { APP_NAME, cx } from "../utils";
-import { BrandLink, CONTAINER, CTA, NAV_LINKS } from "./Nav";
-
-const EYEBROW = "text-xs font-semibold uppercase tracking-widest";
-const CARD_TEXT = "text-sm leading-relaxed text-muted";
-const MOBILE_FULL = "w-full justify-center sm:w-auto";
+import { APP_NAME, CARD_TEXT, EYEBROW, MOBILE_FULL, btn, cx } from "../utils";
+import { BrandLink, CONTAINER, CTA, NAV_LINKS, NavAnchor } from "./Nav";
 const FOOT_LINK = "inline-block py-1 text-sm text-muted transition-colors hover:text-ink";
-
 const COLUMNS = [
     { title: "Product", links: NAV_LINKS },
     { title: "Account", links: [[CTA.to, CTA.label], [CTA.secondary.to, CTA.secondary.label]] },
 ];
-
-const AnyLink = ({ to, ...props }) => (to.startsWith("#") ? <a href={to} {...props} /> : <Link to={to} {...props} />);
-
 export default function Footer() {
     return (
         <footer className="w-full pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-4 sm:pb-8">
@@ -37,7 +28,7 @@ export default function Footer() {
                                 <h2 className={cx(EYEBROW, "mb-3 text-ink sm:mb-4")}>{col.title}</h2>
                                 <ul className="space-y-1.5">
                                     {col.links.map(([to, label]) => (
-                                        <li key={label}><AnyLink to={to} className={FOOT_LINK}>{label}</AnyLink></li>
+                                        <li key={label}><NavAnchor to={to} className={FOOT_LINK}>{label}</NavAnchor></li>
                                     ))}
                                 </ul>
                             </div>

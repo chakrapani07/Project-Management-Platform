@@ -2,7 +2,6 @@
 import { Outlet } from "react-router-dom";
 import Footer from "./Footer";
 import Nav from "./Nav";
-
 function SkipLink() {
     return (
         <a
@@ -13,13 +12,12 @@ function SkipLink() {
         </a>
     );
 }
-
-export default function Shell({ footer = true }) {
+export default function Shell({ footer = true, children }) {
     return (
         <div className="flex min-h-dvh w-full flex-col overflow-x-clip bg-bg text-ink">
             <SkipLink />
             <Nav />
-            <Outlet />
+            {children ?? <Outlet />}
             {footer && <Footer />}
         </div>
     );
