@@ -51,7 +51,7 @@ class IssuedToken:
     expires_in: int
 
 
-def create_access_token(user_id: int) -> IssuedToken:
+def create_access_token(user_id: int, auth_time: datetime | None = None) -> IssuedToken:
     settings = get_settings()
     now = datetime.now(timezone.utc)
     payload = {
@@ -60,6 +60,7 @@ def create_access_token(user_id: int) -> IssuedToken:
         "exp": now + timedelta(minutes=settings.access_token_expire_minutes),
         "jti": uuid.uuid4().hex,
         "type": "access",
+        "auth_time": int((auth_time or now).timestamp()),
     }
     token = jwt.encode(payload, settings.secret_key, algorithm=settings.jwt_algorithm)
     return IssuedToken(value=token, expires_in=settings.access_token_expire_minutes * 60)
@@ -76,9 +77,7 @@ def decode_access_token(token: str) -> dict[str, Any]:
             leeway=TOKEN_LEEWAY_SECONDS,
         )
     except jwt.ExpiredSignatureError:
-        raise AuthenticationError(
-            "Your session has expired. Please log in again.", code="TOKEN_EXPIRED"
-        ) from None
+        raise AuthenticationError("Your session has expired. Please log in again.", code="TOKEN_EXPIRED") from None
     except jwt.InvalidTokenError:
         raise AuthenticationError("Invalid authentication token.", code="INVALID_TOKEN") from None
     if payload.get("type") != "access":

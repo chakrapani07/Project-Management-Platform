@@ -28,9 +28,10 @@ class Settings(BaseSettings):
     secret_key: str = Field(min_length=16)
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     access_token_expire_minutes: int = Field(default=30, gt=0)
+    max_session_minutes: int = Field(default=12 * 60, gt=0)
     bcrypt_rounds: int = Field(default=12, ge=4, le=15)
 
-    cors_allowed_origins: str = "http://localhost:3000,http://localhost:5173"
+    cors_allowed_origins: str = "http://localhost:5173"
     policy_file: Path = BASE_DIR / "policies.json"
 
     @field_validator("database_url")

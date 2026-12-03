@@ -1,5 +1,4 @@
-# backend\app\services\dashboard_service.py
-from datetime import datetime, timezone
+from datetime import datetime, time, timezone
 
 from sqlalchemy import and_, case, func, select
 from sqlalchemy.orm import Session
@@ -23,13 +22,14 @@ class DashboardService:
             or 0
         )
         not_done = Task.status != TaskStatus.COMPLETED
+        start_of_today = datetime.combine(datetime.now(timezone.utc).date(), time.min, tzinfo=timezone.utc)
         total_tasks, todo, in_progress, completed, overdue, active_projects = self.db.execute(
             select(
                 func.count(Task.id),
                 func.count(case((Task.status == TaskStatus.TODO, 1))),
                 func.count(case((Task.status == TaskStatus.IN_PROGRESS, 1))),
                 func.count(case((Task.status == TaskStatus.COMPLETED, 1))),
-                func.count(case((and_(not_done, Task.due_date < datetime.now(timezone.utc)), 1))),
+                func.count(case((and_(not_done, Task.due_date < start_of_today), 1))),
                 func.count(func.distinct(case((not_done, Task.project_id)))),
             ).where(Task.project_id.in_(visible_project_ids(user)))
         ).one()

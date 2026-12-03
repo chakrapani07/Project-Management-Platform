@@ -1,9 +1,9 @@
 # backend\app\schemas\task.py
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_serializer, field_validator
 
 from app.models import TaskPriority, TaskStatus
 from app.schemas.common import ensure_aware
@@ -68,6 +68,12 @@ class TaskOut(BaseModel):
     updated_at: datetime
     permissions: TaskPermissions
 
+
+    @field_serializer("due_date", when_used="json")
+    def _due_utc(self, v: datetime | None) -> str | None:
+        if v is None:
+            return None
+        return ensure_aware(v).astimezone(timezone.utc).isoformat().replace("+00:00", "Z")
 
 @dataclass
 class TaskFilters:
