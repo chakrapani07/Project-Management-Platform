@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useClampPage, useDebounce, useFetch, usePage } from "../../hooks";
 import { tasksApi } from "../../services/api";
-import { LIMITS, PAGE_SIZE, SORT_OPTIONS, STATUSES, btn, cleanText } from "../../utils";
+import { LIMITS, PAGE_SIZE, SORT_OPTIONS, STATUSES, btn, cleanText, statusLabel } from "../../utils";
 import { EmptyState, ErrorState, Icon, Pagination, SearchBox, Select } from "../common";
 import TaskFormModal from "./TaskFormModal";
 import TaskListItem from "./TaskListItem";
@@ -65,7 +65,7 @@ export default function TaskBrowser({ projectId, members, canCreate }) {
                         onChange={(e) => setStatus(e.target.value)}
                     >
                         <option value="">All statuses</option>
-                        {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+                        {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
                     </Select>
                     <Select
                         wrapperClassName={`${pillSelect} sm:w-52`}

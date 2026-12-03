@@ -6,6 +6,7 @@ import { useAuth, useDocumentTitle, useForm, useToast } from "../../hooks";
 import { APP_NAME, LIMITS, cleanText, getErrorMessage, isEmail } from "../../utils";
 import AuthLayout, { Field, SubmitButton } from "./AuthLayout";
 const MIN_PASSWORD = 8;
+const MAX_PASSWORD = 72;
 const STRENGTH_BAR = ["", "bg-danger", "bg-warning", "bg-accent", "bg-success"];
 const STRENGTH_TEXT = ["", "text-danger", "text-warning", "text-accent", "text-success"];
 const STRENGTH_LABEL = ["", "Weak", "Fair", "Good", "Strong"];
@@ -40,6 +41,8 @@ const validate = (values) => {
     if (!values.email.trim()) errors.email = "Enter your email address.";
     else if (!isEmail(values.email.trim())) errors.email = "Enter a valid email address.";
     if (values.password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
+    else if (!/[A-Za-z]/.test(values.password) || !/\d/.test(values.password))
+        errors.password = "Use at least one letter and one number.";
     if (values.confirm !== values.password) errors.confirm = "Passwords do not match.";
     return errors;
 };
@@ -51,11 +54,14 @@ export default function Register() {
     const { values, onChange } = useForm({ name: "", email: "", password: "", confirm: "" });
     const [submitted, setSubmitted] = useState(false);
     const [formError, setFormError] = useState("");
+    const [serverErrors, setServerErrors] = useState({});
     const [busy, setBusy] = useState(false);
     const errors = validate(values);
-    const visible = (name) => (submitted ? errors[name] : undefined);
+    const visible = (name) => (submitted ? errors[name] : undefined) || serverErrors[name];
     const handleChange = (e) => {
+        const { name } = e.target;
         onChange(e);
+        setServerErrors(({ [name]: _drop, ...rest }) => rest);
         if (formError) setFormError("");
     };
     const onSubmit = async (e) => {
@@ -63,6 +69,7 @@ export default function Register() {
         if (busy) return;
         setSubmitted(true);
         setFormError("");
+        setServerErrors({});
         const firstInvalid = Object.keys(errors)[0];
         if (firstInvalid) {
             formRef.current?.elements[firstInvalid]?.focus();
@@ -77,7 +84,11 @@ export default function Register() {
             });
             toast.success("Account created. Welcome aboard!");
         } catch (err) {
-            setFormError(getErrorMessage(err, "Could not create your account. Please try again."));
+            const fields = err?.fieldErrors || {};
+            setServerErrors(fields);
+            setFormError(
+                Object.keys(fields).length ? "" : getErrorMessage(err, "Could not create your account. Please try again.")
+            );
             setBusy(false);
         }
     };
@@ -125,9 +136,9 @@ export default function Register() {
                     label="Password"
                     type="password"
                     autoComplete="new-password"
-                    maxLength={LIMITS.password}
+                    maxLength={MAX_PASSWORD}
                     placeholder="Create a password"
-                    hint={values.password ? <StrengthMeter password={values.password} /> : `At least ${MIN_PASSWORD} characters.`}
+                    hint={values.password ? <StrengthMeter password={values.password} /> : `At least ${MIN_PASSWORD} characters, with a letter and a number.`}
                     value={values.password}
                     onChange={handleChange}
                     error={visible("password")}
@@ -137,7 +148,7 @@ export default function Register() {
                     label="Confirm password"
                     type="password"
                     autoComplete="new-password"
-                    maxLength={LIMITS.password}
+                    maxLength={MAX_PASSWORD}
                     placeholder="Repeat your password"
                     value={values.confirm}
                     onChange={handleChange}

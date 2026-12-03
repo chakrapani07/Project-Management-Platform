@@ -1,5 +1,5 @@
 // src/components/common/Badge.jsx
-import { PRIORITY_TONE, STATUS_TONE, TONES, cx } from "../../utils";
+import { PRIORITY_TONE, STATUS_TONE, TONES, cx, statusLabel } from "../../utils";
 export default function Badge({ tone = "gray", className, children }) {
     return (
         <span className={cx("inline-row whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", TONES[tone], className)}>
@@ -10,7 +10,7 @@ export default function Badge({ tone = "gray", className, children }) {
 export const StatusBadge = ({ status, className }) => (
     <Badge tone={STATUS_TONE[status]} className={className}>
         <i className="size-1.5 rounded-full bg-current" aria-hidden="true" />
-        {status}
+        {statusLabel(status)}
     </Badge>
 );
 export const PriorityBadge = ({ priority, className }) => (

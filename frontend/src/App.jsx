@@ -7,26 +7,18 @@ import DashboardShell from "./layout/dashboard/shell";
 import Shell from "./layout/Shell";
 import Home from "./pages/Home";
 import NotFound from "./pages/NotFound";
-import { noop, safeRedirect } from "./utils";
-const RELOAD_FLAG = "pm:chunk-reload";
-const session = (fn) => {
-    try {
-        return fn();
-    } catch {
-        return null;
-    }
-};
+import { createStore, noop, safeRedirect } from "./utils";
+const reloadFlag = createStore("pm_chunk_reload", "sessionStorage");
 const lazyRoute = (load) =>
     lazy(() =>
         load().then(
             (module) => {
-                session(() => sessionStorage.removeItem(RELOAD_FLAG));
+                reloadFlag.clear();
                 return module;
             },
             (error) => {
-                const alreadyRetried = session(() => sessionStorage.getItem(RELOAD_FLAG)) === "1";
-                const flagged = session(() => (sessionStorage.setItem(RELOAD_FLAG, "1"), true)) === true;
-                if (alreadyRetried || !flagged) throw error;
+                const alreadyRetried = reloadFlag.get() === "1";
+                if (alreadyRetried || !reloadFlag.set("1")) throw error;
                 window.location.reload();
                 return new Promise(noop);
             }
@@ -37,6 +29,10 @@ const Register = lazyRoute(() => import("./pages/auth/Register"));
 const Dashboard = lazyRoute(() => import("./pages/dashboard/dashboard"));
 const Projects = lazyRoute(() => import("./pages/dashboard/project"));
 const ProjectDetails = lazyRoute(() => import("./pages/dashboard/projectdetails"));
+const Tasks = lazyRoute(() => import("./pages/dashboard/task"));
+const TaskDetail = lazyRoute(() =>
+    import("./pages/dashboard/task").then((m) => ({ default: m.TaskDetail }))
+);
 const SessionLoader = () => <PageLoader label="Checking your session…" fullscreen />;
 function ProtectedRoute({ children }) {
     const { status, sessionError, retrySession } = useAuth();
@@ -90,6 +86,8 @@ export default function App() {
                 <Route path="/dashboard" element={<Dashboard />} />
                 <Route path="/projects" element={<Projects />} />
                 <Route path="/projects/:projectId" element={<ProjectDetails />} />
+                <Route path="/tasks" element={<Tasks />} />
+                <Route path="/tasks/:taskId" element={<TaskDetail />} />
             </Route>
             <Route path="*" element={<CatchAll />} />
         </Routes>

@@ -15,7 +15,7 @@ let unauthorizedHandler = null;
 export const setUnauthorizedHandler = (fn) => {
     unauthorizedHandler = fn;
 };
-const NO_REDIRECT_ON_401 = ["/auth/login", "/auth/register", "/auth/logout", "/auth/me"];
+const NO_REDIRECT_ON_401 = ["/auth/login", "/auth/register", "/auth/logout", "/auth/me", "/auth/refresh"];
 function readIssues(data) {
     const fieldErrors = {};
     const reasons = [];
@@ -43,9 +43,11 @@ function toApiError(error) {
         const message =
             status >= 500
                 ? "The server ran into a problem. Please try again in a moment."
-                : hasFields
-                    ? "Please check the highlighted fields."
-                    : getErrorMessage(error, `Request failed (${status}).`);
+                : status === 429
+                    ? "Too many requests. Please wait a moment and try again."
+                    : hasFields
+                        ? "Please check the highlighted fields."
+                        : getErrorMessage(error, `Request failed (${status}).`);
         return new ApiError(message, {
             status,
             code: "HTTP_ERROR",
@@ -103,6 +105,11 @@ const unwrap = (response) => {
 };
 const clean = (params = {}) =>
     Object.fromEntries(Object.entries(params).filter(([, v]) => ![undefined, null, "", false].includes(v)));
+const withSort = ({ sort, ...rest } = {}) => {
+    if (!sort) return rest;
+    const [sort_by, order] = String(sort).split(":");
+    return { ...rest, sort_by, order };
+};
 const seg = (value) => {
     if (!isSafeId(value)) throw new ApiError("Invalid identifier.", { status: 400, code: "INVALID_ID" });
     return encodeURIComponent(value);
@@ -130,6 +137,11 @@ export const authApi = {
         if (!profile || typeof profile !== "object") throw badResponse();
         return profile;
     },
+    async refresh() {
+        const payload = await post("/auth/refresh");
+        if (!isValidToken(payload?.access_token)) throw badResponse();
+        return payload.access_token;
+    },
     logout: (token) => post("/auth/logout", undefined, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined),
 };
 export const dashboardApi = {
@@ -146,8 +158,8 @@ export const projectsApi = {
     removeMember: (id, userId) => del(`/projects/${seg(id)}/members/${seg(userId)}`),
 };
 export const tasksApi = {
-    list: (params, signal) => get("/tasks", params, signal),
-    listForProject: (projectId, params, signal) => get(`/projects/${seg(projectId)}/tasks`, params, signal),
+    list: (params, signal) => get("/tasks", withSort(params), signal),
+    listForProject: (projectId, params, signal) => get(`/projects/${seg(projectId)}/tasks`, withSort(params), signal),
     get: (id, signal) => get(`/tasks/${seg(id)}`, undefined, signal),
     create: (projectId, payload) => post(`/projects/${seg(projectId)}/tasks`, payload),
     update: (id, payload) => patch(`/tasks/${seg(id)}`, payload),

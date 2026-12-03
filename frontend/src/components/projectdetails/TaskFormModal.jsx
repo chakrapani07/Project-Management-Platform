@@ -2,16 +2,14 @@
 import { useState } from "react";
 import { useForm, useToast } from "../../hooks";
 import { tasksApi } from "../../services/api";
-import { LIMITS, PRIORITIES, STATUSES, cleanText, cx, maxLength, noop, queryCache } from "../../utils";
+import { LIMITS, PRIORITIES, cleanText, cx, maxLength, noop, refreshTasks } from "../../utils";
 import { FormButtons, FormError, Modal, Select, TextField, Textarea } from "../common";
-
 const TONES = {
     accent: { on: "peer-checked:bg-accent peer-checked:text-white", dot: "bg-accent" },
     danger: { on: "peer-checked:bg-danger/15 peer-checked:text-danger peer-checked:ring-1 peer-checked:ring-inset peer-checked:ring-danger/40", dot: "bg-danger" },
     warning: { on: "peer-checked:bg-warning/15 peer-checked:text-warning peer-checked:ring-1 peer-checked:ring-inset peer-checked:ring-warning/40", dot: "bg-warning" },
     success: { on: "peer-checked:bg-success/15 peer-checked:text-success peer-checked:ring-1 peer-checked:ring-inset peer-checked:ring-success/40", dot: "bg-success" },
 };
-
 const priorityTone = (name) => {
     const key = String(name).toLowerCase();
     if (/high|urgent|critical/.test(key)) return TONES.danger;
@@ -19,9 +17,6 @@ const priorityTone = (name) => {
     if (/low/.test(key)) return TONES.success;
     return TONES.accent;
 };
-
-const statusTone = () => TONES.accent;
-
 function Segmented({ legend, name, options, value, onChange, tone, dots = false, error }) {
     return (
         <fieldset className="min-w-0">
@@ -55,20 +50,17 @@ function Segmented({ legend, name, options, value, onChange, tone, dots = false,
         </fieldset>
     );
 }
-
 export default function TaskFormModal({ projectId, members, onClose }) {
     const toast = useToast();
     const { values, errors, setErrors, set } = useForm({
         title: "",
         description: "",
-        status: STATUSES[0],
         priority: PRIORITIES[1],
         due_date: "",
         assignee_id: "",
     });
     const [formError, setFormError] = useState(null);
     const [saving, setSaving] = useState(false);
-
     const submit = async (ev) => {
         ev.preventDefault();
         if (saving) return;
@@ -86,14 +78,13 @@ export default function TaskFormModal({ projectId, members, onClose }) {
         const payload = {
             title,
             description: description || null,
-            status: STATUSES.includes(values.status) ? values.status : STATUSES[0],
             priority: PRIORITIES.includes(values.priority) ? values.priority : PRIORITIES[1],
             due_date: values.due_date || null,
             assignee_id: values.assignee_id || null,
         };
         try {
             await tasksApi.create(projectId, payload);
-            queryCache.invalidate("project-tasks", "project", "projects", "dashboard");
+            refreshTasks();
             toast.success("Task created.");
             onClose();
         } catch (err) {
@@ -102,12 +93,10 @@ export default function TaskFormModal({ projectId, members, onClose }) {
             setSaving(false);
         }
     };
-
     return (
         <Modal title="New task" onClose={saving ? noop : onClose}>
             <form onSubmit={submit} noValidate className="flex flex-col gap-3.5 sm:gap-4 [&>*]:mb-0!">
                 <FormError error={formError} />
-
                 <TextField
                     id="t-title"
                     label="Title"
@@ -133,16 +122,6 @@ export default function TaskFormModal({ projectId, members, onClose }) {
                     placeholder="Add details, links or acceptance criteria"
                     error={errors.description}
                 />
-
-                <Segmented
-                    legend="Status"
-                    name="t-status"
-                    options={STATUSES}
-                    value={values.status}
-                    onChange={set("status")}
-                    tone={statusTone}
-                    error={errors.status}
-                />
                 <Segmented
                     legend="Priority"
                     name="t-priority"
@@ -153,7 +132,6 @@ export default function TaskFormModal({ projectId, members, onClose }) {
                     dots
                     error={errors.priority}
                 />
-
                 <div className="grid gap-3.5 min-[420px]:grid-cols-2 sm:gap-4 [&>*]:mb-0!">
                     <TextField
                         id="t-due"
@@ -181,7 +159,6 @@ export default function TaskFormModal({ projectId, members, onClose }) {
                         ))}
                     </TextField>
                 </div>
-
                 <FormButtons className="mt-1! sm:mt-2!" busy={saving} onCancel={onClose} label="Create task" />
             </form>
         </Modal>

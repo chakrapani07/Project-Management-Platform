@@ -109,7 +109,7 @@ export default function Projects() {
             {content}
             {data && (
                 <div className="mt-4 max-w-full overflow-x-auto sm:mt-6">
-                    <Pagination page={data.page} pages={data.pages} onChange={setPage} />
+                    <Pagination page={data.page} pages={data.pages} total={data.total} onChange={setPage} />
                 </div>
             )}
             {form && <ProjectFormModal project={form.project} onClose={() => setForm(null)} onSaved={() => setForm(null)} />}

@@ -1,11 +1,21 @@
 // src/context/AuthContext.jsx
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { authApi, setUnauthorizedHandler } from "../services/api";
-import { IDLE_TIMEOUT_MS, activity, noop, queryCache, tokenStore } from "../utils";
+import {
+    IDLE_TIMEOUT_MS,
+    REFRESH_BEFORE_MS,
+    activity,
+    noop,
+    queryCache,
+    tokenClaims,
+    tokenExpiresAt,
+    tokenStore,
+} from "../utils";
 import { ToastContext } from "./ToastContext";
 export const AuthContext = createContext(null);
 const ANONYMOUS = { user: null, error: null, status: "anonymous" };
 const CHECK_INTERVAL_MS = 30_000;
+const REFRESH_INTERVAL_MS = 60_000;
 const ACTIVITY_EVENTS = ["pointerdown", "pointermove", "keydown", "touchstart", "scroll"];
 const MESSAGES = {
     expired: "Your session has expired. Please sign in again.",
@@ -15,10 +25,13 @@ export function AuthProvider({ children }) {
     const toast = useContext(ToastContext);
     const seq = useRef(0);
     const verifying = useRef(false);
+    const subject = useRef(null);
+    const refreshing = useRef(null);
     const [session, setSession] = useState(() => (tokenStore.get() ? { ...ANONYMOUS, status: "loading" } : ANONYMOUS));
     const isAuthenticated = session.status === "authenticated";
     const clearSession = useCallback(() => {
         seq.current += 1;
+        subject.current = null;
         tokenStore.clear();
         activity.clear();
         queryCache.clear();
@@ -50,13 +63,34 @@ export function AuthProvider({ children }) {
         setSession((s) => ({ ...s, error: null, status: s.status === "authenticated" ? s.status : "loading" }));
         try {
             const user = await authApi.me();
-            if (id === seq.current) setSession({ user, error: null, status: "authenticated" });
+            if (id === seq.current) {
+                subject.current = tokenClaims(tokenStore.get())?.sub ?? null;
+                setSession({ user, error: null, status: "authenticated" });
+            }
         } catch (error) {
             if (id !== seq.current) return;
             if (error?.status === 401 || !tokenStore.get()) clearSession();
             else setSession((s) => (s.status === "authenticated" ? s : { ...s, error, status: "error" }));
         }
     }, [clearSession]);
+    const refreshToken = useCallback(() => {
+        const token = tokenStore.get();
+        if (!token) return Promise.resolve(false);
+        if (tokenExpiresAt(token) - Date.now() > REFRESH_BEFORE_MS) return Promise.resolve(true);
+        if (!refreshing.current) {
+            refreshing.current = authApi
+                .refresh()
+                .then((next) => {
+                    if (tokenStore.get() === token) tokenStore.set(next);
+                    return true;
+                })
+                .catch(() => false)
+                .finally(() => {
+                    refreshing.current = null;
+                });
+        }
+        return refreshing.current;
+    }, []);
     useEffect(() => {
         const resume = () => {
             if (!tokenStore.get()) {
@@ -67,9 +101,14 @@ export function AuthProvider({ children }) {
         };
         const onStorage = (e) => {
             if (e.key !== null && e.key !== tokenStore.key) return;
+            const next = tokenStore.get();
+            if (!next) {
+                clearSession();
+                return;
+            }
+            if (subject.current && tokenClaims(next)?.sub === subject.current) return;
             queryCache.clear();
-            if (tokenStore.get()) loadSession();
-            else clearSession();
+            loadSession();
         };
         const onPageShow = (e) => {
             if (e.persisted) resume();
@@ -116,6 +155,22 @@ export function AuthProvider({ children }) {
             clearInterval(timer);
         };
     }, [isAuthenticated, enforceLimits]);
+    useEffect(() => {
+        if (!isAuthenticated) return undefined;
+        const tick = () => {
+            if (Date.now() - activity.last() < IDLE_TIMEOUT_MS) refreshToken();
+        };
+        const onVisible = () => {
+            if (document.visibilityState === "visible") tick();
+        };
+        tick();
+        const timer = setInterval(tick, REFRESH_INTERVAL_MS);
+        document.addEventListener("visibilitychange", onVisible);
+        return () => {
+            clearInterval(timer);
+            document.removeEventListener("visibilitychange", onVisible);
+        };
+    }, [isAuthenticated, refreshToken]);
     const login = useCallback(async (credentials) => {
         const { token, user } = await authApi.login(credentials);
         seq.current += 1;
@@ -124,6 +179,7 @@ export function AuthProvider({ children }) {
         try {
             const profile = user ?? (await authApi.me());
             activity.touch(true);
+            subject.current = tokenClaims(token)?.sub ?? null;
             setSession({ user: profile, error: null, status: "authenticated" });
             return profile;
         } catch (error) {

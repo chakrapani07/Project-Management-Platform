@@ -12,16 +12,18 @@ export const API_ORIGIN = (() => {
 })();
 export const AFTER_AUTH_PATH = "/dashboard";
 export const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+export const REFRESH_BEFORE_MS = 10 * 60 * 1000;
 export const PAGE_SIZE = 10;
 export const PROJECT_PAGE_SIZE = 12;
 const ACTIVITY_THROTTLE_MS = 10 * 1000;
-const TOKEN_EXPIRY_LEEWAY_MS = 60 * 1000;
 const CACHE_MAX_AGE_MS = 5 * 60 * 1000;
 const CACHE_FRESH_MS = 15 * 1000;
 const CACHE_MAX_ENTRIES = 60;
 const STORAGE_NAMESPACE = "pm";
 const STORAGE_VERSION = 1;
-export const STATUSES = ["To Do", "In Progress", "Done"];
+export const STATUSES = ["Todo", "In Progress", "Completed"];
+export const STATUS_LABEL = { Todo: "To Do", "In Progress": "In Progress", Completed: "Done" };
+export const statusLabel = (status) => STATUS_LABEL[status] ?? status;
 export const PRIORITIES = ["Low", "Medium", "High"];
 export const SORT_OPTIONS = [
     ["created_at:desc", "Newest first"],
@@ -122,11 +124,14 @@ export function formatDueDate(value) {
     const diff = Math.round((date - new Date().setHours(0, 0, 0, 0)) / 86400000);
     return { 0: "Today", 1: "Tomorrow", [-1]: "Yesterday" }[diff] ?? date.toLocaleDateString(undefined, { dateStyle: "medium" });
 }
+const pad = (value) => String(value).padStart(2, "0");
+const todayISO = () => {
+    const now = new Date();
+    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+};
 export const isDone = (status) => /^(done|completed)$/i.test(String(status || ""));
 export const isOverdue = (task) =>
-    Boolean(task?.due_date) &&
-    !isDone(task.status) &&
-    String(task.due_date).slice(0, 10) < new Date().toLocaleDateString("en-CA");
+    Boolean(task?.due_date) && !isDone(task.status) && String(task.due_date).slice(0, 10) < todayISO();
 const safe = (fn) => {
     try {
         return fn();
@@ -134,25 +139,25 @@ const safe = (fn) => {
         return null;
     }
 };
-export const createStore = (legacyKey) => {
+export const createStore = (legacyKey, area = "localStorage") => {
     const key = `${STORAGE_NAMESPACE}:v${STORAGE_VERSION}:${legacyKey.replace(/^pm_/, "")}`;
     const write = (value) =>
         safe(
             () => (
-                window.localStorage.setItem(key, JSON.stringify({ v: STORAGE_VERSION, d: String(value) })), true
+                window[area].setItem(key, JSON.stringify({ v: STORAGE_VERSION, d: String(value) })), true
             )
         ) === true;
     const read = () => {
-        const raw = safe(() => window.localStorage.getItem(key));
+        const raw = safe(() => window[area].getItem(key));
         if (raw !== null) {
             const parsed = safe(() => JSON.parse(raw));
             if (parsed && parsed.v === STORAGE_VERSION && typeof parsed.d === "string") return parsed.d;
-            safe(() => window.localStorage.removeItem(key));
+            safe(() => window[area].removeItem(key));
         }
-        const legacy = safe(() => window.localStorage.getItem(legacyKey));
+        const legacy = safe(() => window[area].getItem(legacyKey));
         if (legacy === null) return null;
         write(legacy);
-        safe(() => window.localStorage.removeItem(legacyKey));
+        safe(() => window[area].removeItem(legacyKey));
         return legacy;
     };
     return {
@@ -161,8 +166,8 @@ export const createStore = (legacyKey) => {
         set: write,
         clear: () => {
             safe(() => {
-                window.localStorage.removeItem(key);
-                window.localStorage.removeItem(legacyKey);
+                window[area].removeItem(key);
+                window[area].removeItem(legacyKey);
             });
         },
     };
@@ -178,27 +183,26 @@ export const themeStore = {
         if (THEMES.includes(theme)) themePref.set(theme);
     },
 };
-export const isValidToken = (token) => typeof token === "string" && /^[\x21-\x7E]{16,4096}$/.test(token);
-function tokenExpiry(token) {
-    const part = String(token ?? "").split(".")[1];
-    if (!part) return null;
+export const isValidToken = (token) => typeof token === "string" && /^[\x21-\x7E]{16,8192}$/.test(token);
+export const tokenClaims = (token) => {
     try {
-        const base64 = part.replace(/-/g, "+").replace(/_/g, "/");
-        const json = atob(base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "="));
-        const exp = JSON.parse(json)?.exp;
-        return Number.isFinite(exp) ? exp * 1000 : null;
+        const b64 = String(token).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+        return JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "=")));
     } catch {
         return null;
     }
-}
+};
+export const tokenExpiresAt = (token) => {
+    const exp = Number(tokenClaims(token)?.exp);
+    return Number.isFinite(exp) ? exp * 1000 : 0;
+};
 const tokenPref = createStore("pm_token");
 export const tokenStore = {
     key: tokenPref.key,
     get() {
         const token = tokenPref.get();
         if (!token) return null;
-        const exp = tokenExpiry(token);
-        if (!isValidToken(token) || (exp && exp + TOKEN_EXPIRY_LEEWAY_MS <= Date.now())) {
+        if (!isValidToken(token)) {
             tokenPref.clear();
             return null;
         }
@@ -224,7 +228,9 @@ export const activity = {
 };
 const entries = new Map();
 const listeners = new Set();
-let epoch = 0;
+const marks = new Map();
+let clock = 0;
+let floor = 0;
 const alive = (entry, ttl) => Boolean(entry) && Date.now() - entry.at < ttl;
 const copy = (data) => {
     try {
@@ -237,8 +243,16 @@ const matches = (key, name) => {
     const quoted = JSON.stringify(name);
     return key === quoted || key.startsWith(`[${quoted},`) || key.startsWith(`[${quoted}]`);
 };
+const current = (key, stamp) =>
+    stamp >= floor && ![...marks].some(([name, at]) => at > stamp && matches(key, name));
+const evict = (names) => {
+    for (const key of [...entries.keys()]) {
+        if (names.some((name) => matches(key, name))) entries.delete(key);
+    }
+};
 export const queryCache = {
-    epoch: () => epoch,
+    stamp: () => clock,
+    valid: current,
     matches,
     has: (key) => alive(entries.get(key), CACHE_MAX_AGE_MS),
     get(key) {
@@ -252,29 +266,35 @@ export const queryCache = {
         return copy(entry.data);
     },
     fresh: (key) => alive(entries.get(key), CACHE_FRESH_MS),
-    set(key, data, forEpoch = epoch) {
-        if (forEpoch !== epoch) return;
+    set(key, data, stamp = clock) {
+        if (!current(key, stamp)) return;
         entries.delete(key);
         entries.set(key, { data: copy(data), at: Date.now() });
         while (entries.size > CACHE_MAX_ENTRIES) entries.delete(entries.keys().next().value);
     },
     invalidate(...names) {
-        epoch += 1;
-        for (const key of [...entries.keys()]) {
-            if (names.some((name) => matches(key, name))) entries.delete(key);
-        }
+        clock += 1;
+        names.forEach((name) => marks.set(name, clock));
+        evict(names);
         listeners.forEach((fn) => fn(names));
     },
+    drop: (...names) => evict(names),
     subscribe(fn) {
         listeners.add(fn);
         return () => listeners.delete(fn);
     },
     clear() {
-        epoch += 1;
+        clock += 1;
+        floor = clock;
         entries.clear();
     },
 };
-export const refreshProjects = (...extra) => queryCache.invalidate("projects", "sidebar-projects", "dashboard", ...extra);
+export const refreshProjects = (...extra) =>
+    queryCache.invalidate("projects", "sidebar-projects", "dashboard", "tasks", "task", ...extra);
+export const refreshTasks = (...extra) => {
+    if (!extra.includes("task")) queryCache.drop("task");
+    queryCache.invalidate("tasks", "project-tasks", "project", "projects", "dashboard", ...extra);
+};
 export function safeRedirect(from, fallback = AFTER_AUTH_PATH) {
     const path = from?.pathname;
     if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return fallback;

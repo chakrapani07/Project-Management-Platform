@@ -8,10 +8,10 @@ export function prefetch(key, fetcher) {
     const k = JSON.stringify(key);
     if (queryCache.fresh(k) || inflight.has(k)) return;
     inflight.add(k);
-    const epoch = queryCache.epoch();
+    const stamp = queryCache.stamp();
     Promise.resolve()
         .then(() => fetcher())
-        .then((data) => queryCache.set(k, data, epoch))
+        .then((data) => queryCache.set(k, data, stamp))
         .catch(noop)
         .finally(() => inflight.delete(k));
 }
@@ -34,20 +34,20 @@ export function useFetch(key, fetcher) {
             const controller = new AbortController();
             ctrl.current = controller;
             const { signal } = controller;
-            const epoch = queryCache.epoch();
+            const stamp = queryCache.stamp();
             if (!silent) setState((s) => (s.loading && !s.error ? s : { ...s, loading: true, error: null }));
             try {
                 const data = await fetcherRef.current(signal);
                 if (signal.aborted) return;
-                if (epoch !== queryCache.epoch()) {
+                if (!queryCache.valid(k, stamp)) {
                     load(silent);
                     return;
                 }
-                queryCache.set(k, data, epoch);
+                queryCache.set(k, data, stamp);
                 setState({ k, data, error: null, loading: false });
             } catch (error) {
                 if (signal.aborted) return;
-                if (epoch !== queryCache.epoch()) {
+                if (!queryCache.valid(k, stamp)) {
                     load(silent);
                     return;
                 }
@@ -67,6 +67,17 @@ export function useFetch(key, fetcher) {
             }),
         [load, k]
     );
+    useEffect(() => {
+        const revalidate = () => {
+            if (document.visibilityState === "visible" && !queryCache.fresh(k)) load(true);
+        };
+        document.addEventListener("visibilitychange", revalidate);
+        window.addEventListener("online", revalidate);
+        return () => {
+            document.removeEventListener("visibilitychange", revalidate);
+            window.removeEventListener("online", revalidate);
+        };
+    }, [load, k]);
     const reload = useCallback(() => load(false), [load]);
     return { ...state, reload };
 }
@@ -135,7 +146,7 @@ export function useAction() {
             try {
                 return [true, await fn()];
             } catch (error) {
-                toast.error(getErrorMessage(error, fallback));
+                toast.error([getErrorMessage(error, fallback), ...(error?.reasons ?? [])].join(" "));
                 return [false];
             } finally {
                 setBusy(false);
