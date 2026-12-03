@@ -2,7 +2,7 @@
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AuthContext } from "./context/AuthContext";
 import { ToastContext } from "./context/ToastContext";
-import { APP_NAME, noop, queryCache, themeStore } from "./utils";
+import { APP_NAME, getErrorMessage, noop, queryCache, themeStore } from "./utils";
 const inflight = new Set();
 export function prefetch(key, fetcher) {
     const k = JSON.stringify(key);
@@ -57,20 +57,26 @@ export function useFetch(key, fetcher) {
         [k]
     );
     useEffect(() => {
-        if (!queryCache.fresh(k)) load(queryCache.get(k) !== undefined);
+        if (!queryCache.fresh(k)) load(queryCache.has(k));
         return () => ctrl.current?.abort();
     }, [load, k]);
-    const reload = useCallback(() => load(false), [load]);
-    const setData = useCallback(
-        (updater) =>
-            setState((s) => {
-                const data = typeof updater === "function" ? updater(s.data) : updater;
-                queryCache.set(s.k, data);
-                return { ...s, data };
+    useEffect(
+        () =>
+            queryCache.subscribe((names) => {
+                if (names.some((name) => queryCache.matches(k, name))) load(true);
             }),
-        []
+        [load, k]
     );
-    return { ...state, reload, setData };
+    const reload = useCallback(() => load(false), [load]);
+    return { ...state, reload };
+}
+export function useDebounce(value, delay = 350) {
+    const [debounced, setDebounced] = useState(value);
+    useEffect(() => {
+        const timer = setTimeout(() => setDebounced(value), delay);
+        return () => clearTimeout(timer);
+    }, [value, delay]);
+    return debounced;
 }
 export function useDocumentTitle(title) {
     useEffect(() => {
@@ -120,11 +126,44 @@ export function useToast() {
     if (!context) throw new Error("useToast must be used inside <ToastProvider>");
     return context;
 }
+export function useAction() {
+    const toast = useToast();
+    const [busy, setBusy] = useState(false);
+    const run = useCallback(
+        async (fn, fallback) => {
+            setBusy(true);
+            try {
+                return [true, await fn()];
+            } catch (error) {
+                toast.error(getErrorMessage(error, fallback));
+                return [false];
+            } finally {
+                setBusy(false);
+            }
+        },
+        [toast]
+    );
+    return [busy, run];
+}
 export function useForm(initialValues) {
     const [values, setValues] = useState(initialValues);
+    const [errors, setErrors] = useState({});
     const onChange = useCallback((e) => {
         const { name, value } = e.target;
         setValues((prev) => ({ ...prev, [name]: value }));
+        setErrors((prev) => (prev[name] ? { ...prev, [name]: "" } : prev));
     }, []);
-    return { values, onChange };
+    const set = useCallback((name) => (e) => onChange({ target: { name, value: e.target.value } }), [onChange]);
+    return { values, form: values, errors, setErrors, onChange, set };
+}
+export function usePage(resetKey) {
+    const [state, setState] = useState({ page: 1, key: resetKey });
+    const page = state.key === resetKey ? state.page : 1;
+    const setPage = useCallback((next) => setState({ page: next, key: resetKey }), [resetKey]);
+    return [page, setPage];
+}
+export function useClampPage(data, page, setPage) {
+    useEffect(() => {
+        if (data && data.pages >= 1 && page > data.pages) setPage(data.pages);
+    }, [data, page, setPage]);
 }

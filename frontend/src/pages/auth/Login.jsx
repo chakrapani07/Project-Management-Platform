@@ -7,7 +7,7 @@ import AuthLayout, { Field, FormAlert, SubmitButton } from "./AuthLayout";
 const validate = (values) => {
     const errors = {};
     if (!values.email.trim()) errors.email = "Enter your email address.";
-    else if (!isEmail(values.email)) errors.email = "Enter a valid email address.";
+    else if (!isEmail(values.email.trim())) errors.email = "Enter a valid email address.";
     if (!values.password) errors.password = "Enter your password.";
     return errors;
 };

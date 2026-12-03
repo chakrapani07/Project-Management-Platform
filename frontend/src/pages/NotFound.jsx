@@ -1,6 +1,6 @@
 // frontend\src\pages\NotFound.jsx
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { Icon } from "../components/Icon";
+import { Icon } from "../components/common";
 import { useAuth, useDocumentTitle } from "../hooks";
 import { btn } from "../utils";
 export default function NotFound() {

@@ -16,8 +16,25 @@ export const ACTIVITY_THROTTLE_MS = 10 * 1000;
 export const CACHE_MAX_AGE_MS = 5 * 60 * 1000;
 export const CACHE_FRESH_MS = 15 * 1000;
 export const CACHE_MAX_ENTRIES = 60;
+export const PAGE_SIZE = 10;
+export const PROJECT_PAGE_SIZE = 12;
 export const STATUSES = ["To Do", "In Progress", "Done"];
 export const PRIORITIES = ["Low", "Medium", "High"];
+export const SORT_OPTIONS = [
+    ["created_at:desc", "Newest first"],
+    ["created_at:asc", "Oldest first"],
+    ["due_date:asc", "Due date (soonest)"],
+    ["due_date:desc", "Due date (latest)"],
+    ["updated_at:desc", "Recently updated"],
+    ["title:asc", "Title (A–Z)"],
+];
+export const LIMITS = {
+    projectName: { min: 3, max: 120 },
+    projectDescription: 2000,
+    taskTitle: 200,
+    taskDescription: 5000,
+    search: 100,
+};
 export const NAV_ITEMS = [
     { to: "/dashboard", label: "Dashboard", icon: "dashboard", end: true },
     { to: "/projects", label: "Projects", icon: "folder" },
@@ -51,13 +68,59 @@ export const INPUT_CLASS =
     "w-full rounded-lg border border-ink/15 bg-bg px-3.5 py-2.5 text-base text-ink placeholder:text-ink/40 transition-colors focus:border-accent focus:outline-none aria-[invalid=true]:border-danger";
 export const EYEBROW = "text-xs font-semibold uppercase tracking-widest";
 export const CARD_TEXT = "text-sm leading-relaxed text-muted";
+export const NOTE = "text-xs text-muted";
+export const PIN = "pointer-events-none absolute top-1/2 -translate-y-1/2";
 export const MOBILE_FULL = "w-full justify-center sm:w-auto";
 export const noop = () => { };
 export const cx = (...parts) => parts.filter(Boolean).join(" ");
 export const pluralize = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 export const btn = (variant = "secondary", size = "md", extra = "") =>
     cx("btn", `btn-${variant}`, `btn-${size}`, extra);
+export const dangerBtn = (size = "md", extra = "") =>
+    btn("secondary", size, cx("border-danger/30 text-danger hover:bg-danger/10", extra));
+export const solidDangerBtn = (size = "md") => btn("primary", size, "bg-danger text-bg hover:bg-danger/90");
+export const iconBtn = (size = "md", danger = false, extra, display = "inline-grid") =>
+    cx(
+        display,
+        "shrink-0 place-items-center rounded-control text-muted transition-colors disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none",
+        size === "sm" ? "size-9" : "size-10",
+        danger ? "hover:bg-danger/10 hover:text-danger" : "hover:bg-hover hover:text-ink",
+        extra
+    );
 export const isEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value ?? "").trim());
+export const isSafeId = (value) => /^[A-Za-z0-9_-]{1,64}$/.test(String(value ?? ""));
+export const cleanText = (value) =>
+    String(value ?? "")
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, "")
+        .trim();
+export const maxLength = (label, value, max) => (value.length > max ? `${label} must be at most ${max} characters.` : "");
+export const validateNameLength = (value, { min, max }) =>
+    value.length < min ? `Name must be at least ${min} characters.` : maxLength("Name", value, max);
+export const validateEmail = (value) => {
+    const email = String(value ?? "").trim();
+    if (!email) return "Email is required.";
+    if (email.length > 254) return "Email is too long.";
+    return isEmail(email) ? "" : "Enter a valid email address.";
+};
+export function formatDateTime(value) {
+    const raw = String(value ?? "").trim().replace(" ", "T").replace(/(\.\d{3})\d+/, "$1");
+    const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+    const date = new Date(dateOnly ? `${raw}T00:00:00` : /([zZ]|[+-]\d{2}:?\d{2})$/.test(raw) ? raw : `${raw}Z`);
+    if (!raw || Number.isNaN(+date)) return "—";
+    return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: dateOnly ? undefined : "short" });
+}
+export function formatDueDate(value) {
+    const [y, m, d] = String(value ?? "").slice(0, 10).split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+    if (!value || Number.isNaN(+date)) return "No due date";
+    const diff = Math.round((date - new Date().setHours(0, 0, 0, 0)) / 86400000);
+    return { 0: "Today", 1: "Tomorrow", [-1]: "Yesterday" }[diff] ?? date.toLocaleDateString(undefined, { dateStyle: "medium" });
+}
+export const isDone = (status) => /^(done|completed)$/i.test(String(status || ""));
+export const isOverdue = (task) =>
+    Boolean(task?.due_date) &&
+    !isDone(task.status) &&
+    String(task.due_date).slice(0, 10) < new Date().toLocaleDateString("en-CA");
 const safe = (fn) => {
     try {
         return fn();
@@ -119,35 +182,66 @@ export const activity = {
         activityPref.set(String(now));
     },
     last: () => Math.max(lastTouch, Number(activityPref.get()) || 0),
+    clear() {
+        lastTouch = 0;
+        activityPref.clear();
+    },
 };
 const entries = new Map();
+const listeners = new Set();
 let epoch = 0;
 const alive = (entry, ttl) => Boolean(entry) && Date.now() - entry.at < ttl;
+const copy = (data) => {
+    try {
+        return structuredClone(data);
+    } catch {
+        return data;
+    }
+};
+const matches = (key, name) => {
+    const quoted = JSON.stringify(name);
+    return key === quoted || key.startsWith(`[${quoted},`) || key.startsWith(`[${quoted}]`);
+};
 export const queryCache = {
     epoch: () => epoch,
+    matches,
+    has: (key) => alive(entries.get(key), CACHE_MAX_AGE_MS),
     get(key) {
         const entry = entries.get(key);
         if (!alive(entry, CACHE_MAX_AGE_MS)) {
             entries.delete(key);
             return undefined;
         }
-        return entry.data;
+        return copy(entry.data);
     },
     fresh: (key) => alive(entries.get(key), CACHE_FRESH_MS),
     set(key, data, forEpoch = epoch) {
         if (forEpoch !== epoch) return;
         entries.delete(key);
-        entries.set(key, { data, at: Date.now() });
+        entries.set(key, { data: copy(data), at: Date.now() });
         while (entries.size > CACHE_MAX_ENTRIES) entries.delete(entries.keys().next().value);
+    },
+    invalidate(...names) {
+        epoch += 1;
+        for (const key of [...entries.keys()]) {
+            if (names.some((name) => matches(key, name))) entries.delete(key);
+        }
+        listeners.forEach((fn) => fn(names));
+    },
+    subscribe(fn) {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
     },
     clear() {
         epoch += 1;
         entries.clear();
     },
 };
+export const refreshProjects = (...extra) => queryCache.invalidate("projects", "sidebar-projects", "dashboard", ...extra);
 export function safeRedirect(from, fallback = AFTER_AUTH_PATH) {
     const path = from?.pathname;
     if (typeof path !== "string" || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return fallback;
+    if (/[\u0000-\u001F\u007F]/.test(path)) return fallback;
     if (path === "/login" || path === "/register") return fallback;
     return `${path}${from.search || ""}${from.hash || ""}`;
 }

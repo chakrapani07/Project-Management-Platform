@@ -37,7 +37,7 @@ const validate = (values) => {
     const errors = {};
     if (values.name.trim().length < 2) errors.name = "Enter your name (at least 2 characters).";
     if (!values.email.trim()) errors.email = "Enter your email address.";
-    else if (!isEmail(values.email)) errors.email = "Enter a valid email address.";
+    else if (!isEmail(values.email.trim())) errors.email = "Enter a valid email address.";
     if (values.password.length < MIN_PASSWORD) errors.password = `Use at least ${MIN_PASSWORD} characters.`;
     if (values.confirm !== values.password) errors.confirm = "Passwords do not match.";
     return errors;

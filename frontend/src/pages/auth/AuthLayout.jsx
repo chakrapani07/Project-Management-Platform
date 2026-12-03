@@ -1,6 +1,6 @@
 // frontend\src\pages\auth\AuthLayout.jsx
 import { useState } from "react";
-import { Icon } from "../../components/Icon";
+import { Icon } from "../../components/common";
 import { INPUT_CLASS } from "../../utils";
 const PASSWORD_INPUT_CLASS = INPUT_CLASS.replace("px-3.5", "pl-3.5 pr-12");
 const SpinnerIcon = () => (

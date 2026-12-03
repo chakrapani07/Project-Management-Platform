@@ -1,6 +1,6 @@
 // frontend\src\layout\Footer.jsx
 import { Link } from "react-router-dom";
-import { Icon } from "../components/Icon";
+import { Icon } from "../components/common";
 import { APP_NAME, CARD_TEXT, EYEBROW, MOBILE_FULL, btn, cx } from "../utils";
 import { BrandLink, CONTAINER, CTA, NAV_LINKS, NavAnchor } from "./Nav";
 const FOOT_LINK = "inline-block py-1 text-sm text-muted transition-colors hover:text-ink";

@@ -1,30 +1,26 @@
 // frontend\src\pages\dashboard\dashboard.jsx
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import Avatar from "../../components/Avatar";
-import { PriorityBadge, StatusBadge } from "../../components/Badge";
-import EmptyState from "../../components/EmptyState";
-import ErrorState from "../../components/ErrorState";
-import { Icon } from "../../components/Icon";
-import Skeleton from "../../components/Skeleton";
+import { Avatar, EmptyState, ErrorState, Icon, PriorityBadge, Skeleton, StatusBadge } from "../../components/common";
 import { useAuth, useDocumentTitle, useFetch } from "../../hooks";
 import { dashboardApi } from "../../services/api";
-import { TONES, btn, cx, pluralize } from "../../utils";
+import { MOBILE_FULL, NOTE, btn, cx, isDone, pluralize } from "../../utils";
 const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : 0);
 const ratio = (part, whole) => (whole > 0 ? Math.min(100, Math.round((part / whole) * 100)) : 0);
 const greeting = (hour) => (hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening");
 const today = () => new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric" }).format(new Date());
 const stagger = (i) => ({ animationDelay: `${i * 50}ms`, animationFillMode: "backwards" });
-const isDone = (status) => /^(done|completed)$/i.test(String(status || ""));
 const isActive = (status) => /^in[\s_-]?progress$/i.test(String(status || ""));
 const ENTER = "animate-fade motion-reduce:animate-none";
 const CARD = "panel min-w-0 p-4 sm:p-6";
 const ROW_LINK =
     "group -mx-2 flex min-h-16 items-center gap-3 rounded-xl px-2 py-3 transition-colors duration-150 hover:bg-hover active:bg-hover focus-visible:-outline-offset-2 sm:-mx-3 sm:gap-3.5 sm:px-3";
-const ROW_TITLE = "truncate text-sm font-semibold text-ink transition-colors group-hover:text-accent-ink";
-const NOTE = "truncate text-xs text-muted";
+const TITLE = "text-sm font-semibold text-ink transition-colors group-hover:text-accent-ink";
+const ROW_TITLE = cx(TITLE, "truncate");
+const TASK_TITLE = cx(TITLE, "break-words max-sm:line-clamp-2 sm:truncate");
+const LINE_NOTE = cx(NOTE, "truncate");
 const CHEVRON = "shrink-0 text-muted transition-colors group-hover:text-ink";
-const MOBILE_BTN = "w-full justify-center min-h-11 sm:w-auto sm:min-h-0";
+const MOBILE_BTN = cx(MOBILE_FULL, "min-h-11 sm:min-h-0");
 const STAT_GRID = "grid grid-cols-2 gap-3 sm:grid-cols-6 sm:gap-4 2xl:grid-cols-5";
 const STAT_SPAN = [
     "sm:col-span-2 2xl:col-span-1",
@@ -35,25 +31,33 @@ const STAT_SPAN = [
 ];
 const SPLIT = "grid gap-4 sm:gap-5 xl:grid-cols-3";
 const STATS = [
-    { key: "total_projects", label: "Total projects", tone: "violet", icon: "folder", to: "/projects" },
-    { key: "active_projects", label: "Active projects", tone: "blue", icon: "dashboard", to: "/projects" },
-    { key: "total_tasks", label: "Total tasks", tone: "gray", icon: "layers", to: "/tasks" },
-    { key: "completed_tasks", label: "Completed", tone: "green", icon: "checkCircle", to: "/tasks" },
-    { key: "pending_tasks", label: "Pending", tone: "amber", icon: "clock", to: "/tasks" },
+    { key: "total_projects", label: "Total projects", icon: "folder", to: "/projects" },
+    { key: "active_projects", label: "Active projects", icon: "dashboard", to: "/projects" },
+    { key: "total_tasks", label: "Total tasks", icon: "layers", to: "/tasks" },
+    { key: "completed_tasks", label: "Completed", icon: "checkCircle", to: "/tasks" },
+    { key: "pending_tasks", label: "Pending", icon: "clock", to: "/tasks" },
 ];
+const LAST_STAT = STATS.length - 1;
 const SEGMENTS = [
     { key: "completed_tasks", label: "Completed", dot: "bg-success", stroke: "stroke-success" },
     { key: "in_progress_tasks", label: "In progress", dot: "bg-accent", stroke: "stroke-accent" },
     { key: "todo_tasks", label: "To do", dot: "bg-muted", stroke: "stroke-muted" },
 ];
 const ACTIONS = [
-    { to: "/projects?new=1", label: "New project", note: "Start a fresh workspace", icon: "plus", tone: "violet" },
-    { to: "/tasks", label: "Browse tasks", note: "Everything you can access", icon: "tasks", tone: "blue" },
-    { to: "/projects", label: "All projects", note: "Manage and organise", icon: "folder", tone: "green" },
+    { to: "/projects?new=1", label: "New project", note: "Start a fresh workspace", icon: "plus" },
+    { to: "/tasks", label: "Browse tasks", note: "Everything you can access", icon: "tasks" },
+    { to: "/projects", label: "All projects", note: "Manage and organise", icon: "folder" },
 ];
-const IconTile = ({ icon, tone, size = "size-9", className }) => (
-    <span className={cx("grid shrink-0 place-items-center rounded-xl", size, TONES[tone], className)}>
-        <Icon name={icon} size={18} />
+const IconTile = ({ name, large, className }) => (
+    <span
+        aria-hidden="true"
+        className={cx(
+            "grid size-10 shrink-0 place-items-center rounded-2xl bg-accent/10 text-accent-ink transition-colors duration-150 group-hover:bg-accent/20 motion-reduce:transition-none",
+            large && "sm:size-12",
+            className
+        )}
+    >
+        <Icon name={name} size={large ? 24 : 20} />
     </span>
 );
 const CardHeader = ({ title, subtitle, to }) => (
@@ -65,7 +69,7 @@ const CardHeader = ({ title, subtitle, to }) => (
         {to && (
             <Link
                 to={to}
-                className="inline-row -my-1.5 -mr-2 min-h-9 shrink-0 rounded-lg px-2 text-sm font-medium text-accent-ink hover:underline active:bg-hover"
+                className="inline-row -my-1.5 -mr-2 min-h-9 shrink-0 rounded-lg px-2 text-sm font-medium text-accent-ink hover:underline active:bg-hover max-sm:-my-2.5 max-sm:min-h-11"
             >
                 View all
                 <Icon name="arrowRight" size={14} />
@@ -73,38 +77,38 @@ const CardHeader = ({ title, subtitle, to }) => (
         )}
     </div>
 );
-function PageHeader({ title, description, actions }) {
+function PageHeader({ title, actions }) {
     return (
-        <header className={cx("mb-5 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between", ENTER)}>
+        <header className={cx("mb-5 flex flex-col gap-3.5 sm:mb-8 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4", ENTER)}>
             <div className="min-w-0">
                 <p className="mb-1.5 inline-row text-[11px] font-semibold uppercase tracking-wider text-muted sm:text-xs">
                     <Icon name="calendar" size={14} />
                     {today()}
                 </p>
-                <h1 className="text-balance break-words text-2xl font-bold tracking-tight text-ink sm:text-3xl lg:text-4xl">{title}</h1>
-                <p className="mt-1.5 max-w-2xl text-sm text-muted sm:text-base">{description}</p>
+                <h1 className="text-balance break-words text-2xl font-bold leading-tight tracking-tight text-ink sm:text-3xl lg:text-4xl">{title}</h1>
             </div>
             <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">{actions}</div>
         </header>
     );
 }
 function StatCard({ stat, value, index }) {
-    const { label, tone, icon, to } = stat;
+    const { label, icon, to } = stat;
     return (
         <Link
             to={to}
             style={stagger(index + 1)}
             className={cx(
-                "panel flex min-w-0 flex-col items-start gap-3 p-4 transition-colors duration-200 hover:border-line-strong active:bg-hover focus-visible:-outline-offset-2 motion-reduce:transition-none",
-                "md:flex-row md:items-center md:gap-4 sm:p-5",
+                "group panel flex min-w-0 flex-col items-start gap-3 p-3.5 transition-colors duration-200 hover:border-line-strong active:bg-hover focus-visible:-outline-offset-2 motion-reduce:transition-none",
+                "sm:p-5 md:flex-row md:items-center md:gap-4",
+                index === LAST_STAT && "max-sm:flex-row max-sm:items-center max-sm:gap-3.5",
                 STAT_SPAN[index],
                 ENTER
             )}
         >
-            <IconTile icon={icon} tone={tone} size="size-10 md:size-11" />
+            <IconTile name={icon} large />
             <span className="flex w-full min-w-0 flex-col gap-1">
                 <strong className="text-2xl font-bold leading-none tracking-tight text-ink tabular-nums sm:text-3xl">{value}</strong>
-                <span className="truncate text-xs font-medium text-muted sm:text-sm">{label}</span>
+                <span className="text-xs font-medium text-muted max-sm:line-clamp-2 max-sm:leading-tight sm:truncate sm:text-sm">{label}</span>
             </span>
         </Link>
     );
@@ -114,7 +118,7 @@ function Donut({ segments, sum, activeKey, center, label }) {
     const gap = live > 1 ? 2 : 0;
     let offset = 0;
     return (
-        <div role="img" aria-label={label} className="relative size-32 shrink-0 sm:size-36">
+        <div role="img" aria-label={label} className="relative size-28 shrink-0 min-[400px]:size-32 sm:size-36">
             <svg viewBox="0 0 100 100" className="size-full -rotate-90" aria-hidden="true">
                 <circle cx="50" cy="50" r="42" fill="none" strokeWidth="8" className="stroke-hover" />
                 {segments.map((s) => {
@@ -144,7 +148,7 @@ function Donut({ segments, sum, activeKey, center, label }) {
                 })}
             </svg>
             <div className="absolute inset-0 grid place-content-center text-center" aria-hidden="true">
-                <span className="text-2xl font-bold leading-none tracking-tight text-ink tabular-nums">
+                <span className="text-xl font-bold leading-none tracking-tight text-ink tabular-nums min-[400px]:text-2xl">
                     {center.pct}
                     <small className="text-sm font-semibold text-muted">%</small>
                 </span>
@@ -176,7 +180,7 @@ function Overview({ data }) {
                 </div>
             ) : (
                 <div className="flex flex-1 flex-col gap-4 sm:gap-5 lg:flex-row lg:items-center lg:gap-6">
-                    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-4 sm:flex-row sm:gap-8">
+                    <div className="flex min-w-0 flex-1 flex-col items-center justify-center gap-3 sm:flex-row sm:gap-8">
                         <Donut segments={segments} sum={sum} activeKey={activeKey} center={center} label={`${pct}% of tasks completed`} />
                         <ul className="w-full min-w-0 space-y-1 sm:max-w-xs sm:flex-1">
                             {segments.map((s) => (
@@ -238,10 +242,10 @@ function QuickActions() {
                 {ACTIONS.map((a) => (
                     <li key={a.label}>
                         <Link to={a.to} className={ROW_LINK}>
-                            <IconTile icon={a.icon} tone={a.tone} size="size-10" />
+                            <IconTile name={a.icon} />
                             <span className="flex min-w-0 flex-1 flex-col">
                                 <span className={ROW_TITLE}>{a.label}</span>
-                                <span className={NOTE}>{a.note}</span>
+                                <span className={LINE_NOTE}>{a.note}</span>
                             </span>
                             <Icon name="chevronRight" size={16} className={CHEVRON} />
                         </Link>
@@ -262,22 +266,13 @@ function TaskBadges({ task, className }) {
 }
 function TaskRow({ task }) {
     const done = isDone(task.status);
-    const active = isActive(task.status);
     return (
         <li>
             <Link to={`/tasks/${encodeURIComponent(task.id)}`} className={cx(ROW_LINK, "items-start sm:items-center")}>
-                <span
-                    className={cx(
-                        "grid size-9 shrink-0 place-items-center rounded-full",
-                        done ? "bg-success/10 text-success" : active ? "bg-accent-soft text-accent" : "bg-hover text-muted"
-                    )}
-                    aria-hidden="true"
-                >
-                    <Icon name={done ? "checkCircle" : active ? "clock" : "circle"} size={18} />
-                </span>
+                <IconTile name={done ? "checkCircle" : isActive(task.status) ? "clock" : "circle"} />
                 <span className="flex min-w-0 flex-1 flex-col">
-                    <span className={cx(ROW_TITLE, done && "text-muted line-through")}>{task.title}</span>
-                    {task.project_name && <span className={NOTE}>{task.project_name}</span>}
+                    <span className={cx(TASK_TITLE, done && "text-muted line-through")}>{task.title}</span>
+                    {task.project_name && <span className={LINE_NOTE}>{task.project_name}</span>}
                     <TaskBadges task={task} className="mt-1.5 flex flex-wrap items-center gap-1.5 sm:hidden" />
                 </span>
                 <TaskBadges task={task} className="hidden shrink-0 items-center gap-1.5 sm:flex" />
@@ -292,7 +287,7 @@ function ProjectRow({ project }) {
                 <Avatar name={project.name} size={40} square />
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span className={ROW_TITLE}>{project.name}</span>
-                    {project.task_count !== undefined && <span className={NOTE}>{pluralize(num(project.task_count), "task")}</span>}
+                    {project.task_count != null && <span className={LINE_NOTE}>{pluralize(num(project.task_count), "task")}</span>}
                 </span>
                 <Icon name="chevronRight" size={16} className={CHEVRON} />
             </Link>
@@ -309,14 +304,25 @@ function DashboardSkeleton() {
     return (
         <div role="status" aria-label="Loading dashboard">
             <Skeleton className="mb-3 h-4 w-40 max-w-full" />
-            <Skeleton className="mb-3 h-8 w-72 max-w-full sm:h-10 sm:w-80" />
-            <Skeleton className="mb-5 h-4 w-80 max-w-full sm:mb-8 sm:w-96" />
-            <Skeleton className="mb-5 h-11 w-full rounded-xl sm:hidden" />
-            <div className={cx(STAT_GRID, "mb-5")}>
-                {STATS.map((s, i) => <Skeleton key={s.key} className={cx("h-28 rounded-panel md:h-[88px]", STAT_SPAN[i])} />)}
+            <Skeleton className="mb-3.5 h-8 w-72 max-w-full sm:mb-8 sm:h-10 sm:w-80" />
+            <div className="mb-5 grid grid-cols-2 gap-2 sm:hidden">
+                <Skeleton className="h-11 rounded-xl" />
+                <Skeleton className="h-11 rounded-xl" />
             </div>
-            <div className={cx(SPLIT, "mb-5")}>
-                <Skeleton className="h-[26rem] rounded-panel sm:h-80 xl:col-span-2" />
+            <div className={cx(STAT_GRID, "mb-4 sm:mb-5")}>
+                {STATS.map((s, i) => (
+                    <Skeleton
+                        key={s.key}
+                        className={cx(
+                            "h-[7.75rem] rounded-panel sm:h-[9.5rem] md:h-[94px]",
+                            i === LAST_STAT && "max-sm:h-[4.5rem]",
+                            STAT_SPAN[i]
+                        )}
+                    />
+                ))}
+            </div>
+            <div className={cx(SPLIT, "mb-4 sm:mb-5")}>
+                <Skeleton className="h-[27rem] rounded-panel sm:h-80 xl:col-span-2" />
                 <Skeleton className="h-72 rounded-panel sm:h-80" />
             </div>
             <div className={SPLIT}>
@@ -335,22 +341,15 @@ export default function Dashboard() {
     const name = user?.name?.trim().split(/\s+/)[0];
     const projects = Array.isArray(data.recent_projects) ? data.recent_projects : [];
     const tasks = Array.isArray(data.recent_tasks) ? data.recent_tasks : [];
-    const pending = num(data.pending_tasks);
-    const active = num(data.active_projects);
     const overdue = num(data.overdue_tasks);
-    const summary =
-        num(data.total_tasks) === 0 && num(data.total_projects) === 0
-            ? "Create your first project to get your workspace moving."
-            : `${pluralize(pending, "task")} pending across ${pluralize(active, "active project")}.`;
     return (
         <div className="min-w-0 overflow-x-clip" aria-busy={loading}>
             <PageHeader
                 title={`${greeting(new Date().getHours())}${name ? `, ${name}` : ""}`}
-                description={summary}
                 actions={
                     <>
                         <button type="button" className={cx(btn("secondary"), MOBILE_BTN)} onClick={reload} disabled={loading}>
-                            <Icon name="refresh" size={16} className={loading ? "animate-spin" : ""} />
+                            <Icon name="refresh" size={16} className={loading ? "animate-spin motion-reduce:animate-none" : ""} />
                             {loading ? "Refreshing…" : "Refresh"}
                         </button>
                         <Link to="/projects?new=1" className={cx(btn("primary"), MOBILE_BTN)}>
@@ -376,9 +375,7 @@ export default function Dashboard() {
                         ENTER
                     )}
                 >
-                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-danger/15 text-danger">
-                        <Icon name="alert" size={16} />
-                    </span>
+                    <Icon name="alert" size={18} className="shrink-0 text-danger" />
                     <span className="min-w-0 flex-1 font-medium text-ink">
                         <strong className="font-semibold text-danger">{pluralize(overdue, "task")}</strong> overdue and waiting on you
                     </span>

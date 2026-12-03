@@ -3,9 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { authApi, setUnauthorizedHandler } from "../services/api";
 import { IDLE_TIMEOUT_MS, TOKEN_KEY, activity, noop, queryCache, tokenStore } from "../utils";
 import { ToastContext } from "./ToastContext";
-
 export const AuthContext = createContext(null);
-
 const ANONYMOUS = { user: null, error: null, status: "anonymous" };
 const CHECK_INTERVAL_MS = 30_000;
 const ACTIVITY_EVENTS = ["pointerdown", "keydown", "touchstart", "scroll"];
@@ -13,20 +11,18 @@ const MESSAGES = {
     expired: "Your session has expired. Please sign in again.",
     idle: "You were signed out after a period of inactivity.",
 };
-
 export function AuthProvider({ children }) {
     const toast = useContext(ToastContext);
     const seq = useRef(0);
     const [session, setSession] = useState(() => (tokenStore.get() ? { ...ANONYMOUS, status: "loading" } : ANONYMOUS));
     const isAuthenticated = session.status === "authenticated";
-
     const clearSession = useCallback(() => {
         seq.current += 1;
         tokenStore.clear();
+        activity.clear();
         queryCache.clear();
         setSession(ANONYMOUS);
     }, []);
-
     const endSession = useCallback(
         (message) => {
             const token = tokenStore.get();
@@ -36,7 +32,6 @@ export function AuthProvider({ children }) {
         },
         [clearSession, toast]
     );
-
     const enforceLimits = useCallback(() => {
         if (!tokenStore.get()) {
             clearSession();
@@ -49,7 +44,6 @@ export function AuthProvider({ children }) {
         }
         return false;
     }, [clearSession, endSession, toast]);
-
     const loadSession = useCallback(async () => {
         const id = ++seq.current;
         setSession((s) => ({ ...s, error: null, status: s.status === "authenticated" ? s.status : "loading" }));
@@ -62,8 +56,14 @@ export function AuthProvider({ children }) {
             else setSession((s) => (s.status === "authenticated" ? s : { ...s, error, status: "error" }));
         }
     }, [clearSession]);
-
     useEffect(() => {
+        const resume = () => {
+            if (!tokenStore.get()) {
+                clearSession();
+                return;
+            }
+            if (!enforceLimits()) loadSession();
+        };
         const onStorage = (e) => {
             if (e.key !== null && e.key !== TOKEN_KEY) return;
             queryCache.clear();
@@ -71,11 +71,8 @@ export function AuthProvider({ children }) {
             else clearSession();
         };
         const onPageShow = (e) => {
-            if (!e.persisted) return;
-            if (tokenStore.get()) loadSession();
-            else clearSession();
+            if (e.persisted) resume();
         };
-
         setUnauthorizedHandler(() => {
             if (!tokenStore.get()) return;
             clearSession();
@@ -83,19 +80,16 @@ export function AuthProvider({ children }) {
         });
         window.addEventListener("storage", onStorage);
         window.addEventListener("pageshow", onPageShow);
-
         if (tokenStore.get()) {
             if (!activity.last()) activity.touch(true);
             if (!enforceLimits()) loadSession();
         }
-
         return () => {
             setUnauthorizedHandler(null);
             window.removeEventListener("storage", onStorage);
             window.removeEventListener("pageshow", onPageShow);
         };
     }, [loadSession, clearSession, enforceLimits, toast]);
-
     useEffect(() => {
         if (!isAuthenticated) return undefined;
         const touch = () => activity.touch();
@@ -111,7 +105,6 @@ export function AuthProvider({ children }) {
             clearInterval(timer);
         };
     }, [isAuthenticated, enforceLimits]);
-
     const login = useCallback(async (credentials) => {
         const { token, user } = await authApi.login(credentials);
         seq.current += 1;
@@ -124,11 +117,11 @@ export function AuthProvider({ children }) {
             return profile;
         } catch (error) {
             tokenStore.clear();
+            activity.clear();
             queryCache.clear();
             throw error;
         }
     }, []);
-
     const register = useCallback(
         async ({ name, email, password }) => {
             await authApi.register({ name, email, password });
@@ -140,11 +133,9 @@ export function AuthProvider({ children }) {
         },
         [login]
     );
-
     const logout = useCallback(async () => {
         endSession();
     }, [endSession]);
-
     const value = useMemo(
         () => ({
             user: session.user,
@@ -159,6 +150,5 @@ export function AuthProvider({ children }) {
         }),
         [session, isAuthenticated, login, register, logout, loadSession]
     );
-
     return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

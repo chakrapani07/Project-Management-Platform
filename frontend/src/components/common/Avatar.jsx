@@ -1,5 +1,5 @@
-// frontend\src\components\Avatar.jsx
-import { cx } from "../utils";
+// frontend\src\components\common\Avatar.jsx
+import { cx } from "../../utils";
 export default function Avatar({ name = "", size = 36, square = false }) {
     const label = String(name || "").trim();
     const hue = [...(label || "?")].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0) % 360;

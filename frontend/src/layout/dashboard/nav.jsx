@@ -1,11 +1,10 @@
 // frontend\src\layout\dashboard\nav.jsx
 import { useEffect, useId, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import Avatar from "../../components/Avatar";
-import { Icon } from "../../components/Icon";
+import { Avatar, Icon } from "../../components/common";
 import { useAuth } from "../../hooks";
-import { cx } from "../../utils";
-import { DashboardBrand, ThemeControl, iconBtn, useSignOut } from "./sidebar";
+import { cx, iconBtn } from "../../utils";
+import { DashboardBrand, ThemeControl, useSignOut } from "./sidebar";
 function useBarScroll() {
     const [hidden, setHidden] = useState(false);
     useEffect(() => {

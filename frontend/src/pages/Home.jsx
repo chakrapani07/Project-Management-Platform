@@ -1,16 +1,14 @@
 // frontend\src\pages\Home.jsx
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import Avatar from "../components/Avatar";
-import Badge, { PriorityBadge, StatusBadge } from "../components/Badge";
-import { Icon } from "../components/Icon";
+import { Avatar, Badge, Icon, PriorityBadge, StatusBadge } from "../components/common";
 import { useDocumentTitle } from "../hooks";
 import { CONTAINER, CTA } from "../layout/Nav";
 import { CARD_TEXT, EYEBROW, MOBILE_FULL, PRIORITIES, STATUSES, TONES, btn, cx } from "../utils";
 const SECTION = "py-10 sm:py-14 2xl:py-16";
 const H2 = "text-balance text-3xl font-bold leading-tight tracking-tight text-ink sm:text-4xl 2xl:text-5xl";
 const LEAD = "text-sm leading-relaxed text-muted sm:text-base 2xl:text-lg";
-const CARD_TITLE = "heading text-base font-semibold leading-snug";
+const CARD_TITLE = "heading leading-snug";
 const STEPS = [
     { icon: "folder", tone: "blue", title: "Create a project", text: "Give it a name and a short description. You become the owner." },
     { icon: "users", tone: "green", title: "Invite your team", text: "Add teammates by email so work can be assigned to the right people." },

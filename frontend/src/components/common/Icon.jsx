@@ -1,6 +1,6 @@
-// frontend\src\components\Icon.jsx
+// frontend\src\components\common\Icon.jsx
 import { useState } from "react";
-import { cx } from "../utils";
+import { cx } from "../../utils";
 const ICONS = {
     dashboard: <><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>,
     folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,

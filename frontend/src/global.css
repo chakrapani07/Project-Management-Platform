@@ -35,11 +35,19 @@
     --animate-rise: rise 0.4s var(--ease-premium) backwards;
     --animate-fade: fade 0.2s ease both;
     --animate-pop: pop 0.26s var(--ease-premium) both;
+    --animate-sheet: sheet 0.32s var(--ease-premium) both;
 
     @keyframes rise {
         from {
             opacity: 0;
             transform: translateY(8px);
+        }
+    }
+
+    @keyframes sheet {
+        from {
+            opacity: 0;
+            transform: translateY(24px) scale(0.98);
         }
     }
 

@@ -1,11 +1,9 @@
-// frontend\src\components\ErrorState.jsx
+// frontend\src\components\common\ErrorState.jsx
 import { Link } from "react-router-dom";
-import { btn } from "../utils";
+import { btn } from "../../utils";
 import EmptyState from "./EmptyState";
-
 const TITLES = { 401: "Session expired", 403: "Access denied", 404: "Not found" };
 const NO_RETRY = [401, 403, 404];
-
 export default function ErrorState({ error, onRetry, backTo, fullscreen = false }) {
     const status = error?.status;
     const retryable = Boolean(onRetry) && !NO_RETRY.includes(status);

@@ -1,6 +1,5 @@
-// frontend\src\components\Loader.jsx
-import { cx } from "../utils";
-
+// frontend\src\components\common\Loader.jsx
+import { cx } from "../../utils";
 export function Spinner({ className }) {
     return (
         <span
@@ -10,7 +9,6 @@ export function Spinner({ className }) {
         />
     );
 }
-
 export default function PageLoader({ label = "Loading…", fullscreen = false }) {
     return (
         <div className={cx("flex flex-col items-center justify-center gap-3 px-4 py-14 text-center", fullscreen && "min-h-dvh bg-bg")} role="status">

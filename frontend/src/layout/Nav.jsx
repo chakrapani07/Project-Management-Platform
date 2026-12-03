@@ -1,7 +1,7 @@
 // frontend\src\layout\Nav.jsx
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { Icon } from "../components/Icon";
+import { Icon } from "../components/common";
 import { useTheme } from "../hooks";
 import { APP_NAME, btn, cx } from "../utils";
 export const CONTAINER = "mx-auto w-full max-w-[1800px] px-4 sm:px-6 lg:px-10 2xl:px-16";

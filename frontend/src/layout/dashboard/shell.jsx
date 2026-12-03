@@ -1,12 +1,11 @@
 // frontend\src\layout\dashboard\shell.jsx
 import { Suspense, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
-import ErrorBoundary from "../../components/ErrorBoundary";
-import PageLoader from "../../components/Loader";
+import { ErrorBoundary, PageLoader } from "../../components/common";
 import BottomNav from "./bottomnav";
 import MobileNav from "./nav";
 import { Sidebar, useSidebarCollapsed } from "./sidebar";
-export default function DashboardShell({ children }) {
+export default function DashboardShell() {
     const { pathname } = useLocation();
     const [collapsed, toggleCollapsed] = useSidebarCollapsed();
     useEffect(() => {
@@ -34,7 +33,7 @@ export default function DashboardShell({ children }) {
                     <div className="mx-auto w-full max-w-7xl">
                         <ErrorBoundary resetKey={pathname}>
                             <Suspense fallback={<PageLoader />}>
-                                {children ?? <Outlet />}
+                                <Outlet />
                             </Suspense>
                         </ErrorBoundary>
                     </div>

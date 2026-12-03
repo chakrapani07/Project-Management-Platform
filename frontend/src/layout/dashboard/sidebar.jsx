@@ -1,12 +1,10 @@
 // frontend\src\layout\dashboard\sidebar.jsx
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
-import Avatar from "../../components/Avatar";
-import { Icon } from "../../components/Icon";
-import Skeleton from "../../components/Skeleton";
+import { Avatar, Icon, Skeleton } from "../../components/common";
 import { prefetch, useAuth, useFetch, useTheme } from "../../hooks";
 import { dashboardApi, projectsApi } from "../../services/api";
-import { APP_NAME, NAV_ITEMS, createStore, cx } from "../../utils";
+import { APP_NAME, NAV_ITEMS, createStore, cx, iconBtn } from "../../utils";
 const HIDE = "lg:group-data-[collapsed=true]/sb:hidden";
 const LABEL = "lg:group-data-[collapsed=true]/sb:sr-only";
 const CENTER = "lg:group-data-[collapsed=true]/sb:justify-center lg:group-data-[collapsed=true]/sb:px-0";
@@ -36,14 +34,6 @@ const WARM = {
     "/dashboard": () => prefetch("dashboard", dashboardApi.stats),
 };
 export const warm = (to) => WARM[to]?.();
-export const iconBtn = (size = "md", danger = false, extra, display = "inline-grid") =>
-    cx(
-        display,
-        "shrink-0 place-items-center rounded-control text-muted transition-colors disabled:pointer-events-none disabled:opacity-60 motion-reduce:transition-none",
-        size === "sm" ? "size-9" : "size-10",
-        danger ? "hover:bg-danger/10 hover:text-danger" : "hover:bg-hover hover:text-ink",
-        extra
-    );
 export function DashboardBrand({ className, imgClassName }) {
     return (
         <Link

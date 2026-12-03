@@ -1,5 +1,5 @@
-// frontend\src\components\Badge.jsx
-import { PRIORITY_TONE, STATUS_TONE, TONES, cx } from "../utils";
+// frontend\src\components\common\Badge.jsx
+import { PRIORITY_TONE, STATUS_TONE, TONES, cx } from "../../utils";
 export default function Badge({ tone = "gray", className, children }) {
     return (
         <span className={cx("inline-row whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-semibold", TONES[tone], className)}>
